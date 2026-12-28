@@ -3,7 +3,9 @@ package com.spotioffline.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.content.Context
 import android.os.Bundle
+import com.spotioffline.core.common.locale.AppLanguage
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +43,11 @@ import javax.inject.Inject
 /** Asks for access to the device's audio, starts the library scan, then hands over to [MusicApp]. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
 
     @Inject lateinit var scanner: MediaScanner
 

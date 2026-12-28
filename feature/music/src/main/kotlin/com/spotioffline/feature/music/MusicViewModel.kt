@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import com.spotioffline.feature.scanner.LyricsReader
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -52,19 +53,32 @@ class MusicViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
 
-    /** Today's generated mixes, rebuilt when the library or the listening history changes. */
+    /**
+     * The listening history today's mixes are built from: taken the first time it is known each day and kept,
+     * so playing a song from a mix does not reshuffle every mix under the listener. A new day takes it again.
+     */
+    private var mixHistory: Triple<Long, List<Track>, List<Track>>? = null
+
+    /** Today's generated mixes, rebuilt when the library changes or the day turns. */
     val mixes: StateFlow<List<Mix>> = combine(
         library.tracks,
         library.mostPlayedTracks(),
         library.recentlyPlayedTracks(),
     ) { all, top, recent ->
+        val day = LocalDate.now().toEpochDay()
+        val history = mixHistory?.takeIf { it.first == day }
+            ?: run {
+                if (top !is LibraryContent.Ready || recent !is LibraryContent.Ready) return@combine null
+                Triple(day, top.items, recent.items).also { mixHistory = it }
+            }
         MixGenerator.generate(
-            library = (all as? LibraryContent.Ready)?.items.orEmpty(),
-            mostPlayed = (top as? LibraryContent.Ready)?.items.orEmpty(),
-            recentlyPlayed = (recent as? LibraryContent.Ready)?.items.orEmpty(),
-            daySeed = LocalDate.now().toEpochDay(),
+            library = (all as? LibraryContent.Ready)?.items ?: return@combine null,
+            mostPlayed = history.second,
+            recentlyPlayed = history.third,
+            daySeed = day,
         )
     }
+        .filterNotNull()
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

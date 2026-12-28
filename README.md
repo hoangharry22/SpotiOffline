@@ -19,7 +19,7 @@ Requirements: JDK 21 and the Android SDK command-line tools with platform `andro
 
 ```bash
 ./gradlew :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
 ## Modules

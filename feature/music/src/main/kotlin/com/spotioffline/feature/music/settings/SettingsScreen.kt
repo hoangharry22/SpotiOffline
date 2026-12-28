@@ -8,6 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import android.app.Activity
+import com.spotioffline.core.common.locale.AppLanguage
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -88,6 +92,32 @@ fun SettingsScreen(
         item { SettingsSection(stringResource(R.string.settings_library)) }
         item { SwitchRow(stringResource(R.string.settings_pause_history), stringResource(R.string.settings_pause_history_summary), pausesHistory, settings::setPausesListenHistory) }
         item { NavRow(stringResource(R.string.rescan), stringResource(R.string.settings_rescan_summary), { vm.scanner.requestScan() }) }
+
+        item { SettingsSection(stringResource(R.string.settings_language)) }
+        item {
+            var language by remember { mutableStateOf(AppLanguage.current(context)) }
+            FilterChipRow(
+                options = AppLanguage.SUPPORTED,
+                selected = language,
+                label = { tag ->
+                    when (tag) {
+                        AppLanguage.SYSTEM -> stringResource(R.string.language_system)
+                        // Each language named in itself, so it can be found whatever is showing.
+                        "vi" -> "Tiếng Việt"
+                        else -> "English"
+                    }
+                },
+                onSelect = { tag ->
+                    val chosen = tag ?: AppLanguage.SYSTEM
+                    if (chosen != language) {
+                        language = chosen
+                        AppLanguage.set(context, chosen)
+                        if (AppLanguage.needsRecreate) (context as? Activity)?.recreate()
+                    }
+                },
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
 
         item { SettingsSection(stringResource(R.string.settings_about)) }
         item { NavRow("SpotiOffline", listOfNotNull(version, stringResource(R.string.settings_about_summary)).joinToString(" • "), {}) }

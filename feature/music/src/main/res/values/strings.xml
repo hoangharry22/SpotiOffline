@@ -135,4 +135,7 @@
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="queue_played">Played</string>
 </resources>

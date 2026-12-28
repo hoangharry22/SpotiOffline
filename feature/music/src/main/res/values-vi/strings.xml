@@ -127,4 +127,7 @@
     <plurals name="seconds">
         <item quantity="other">%d giây</item>
     </plurals>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="language_system">Theo hệ thống</string>
+    <string name="queue_played">Đã phát</string>
 </resources>

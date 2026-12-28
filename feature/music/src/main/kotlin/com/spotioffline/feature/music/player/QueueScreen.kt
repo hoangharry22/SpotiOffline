@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,8 +38,10 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * The play queue: the current song, then what plays next, each draggable by its handle. A move is shown at
- * once and sent to the player when the drag ends.
+ * The play queue in play order: what has already played, the current song, then what plays next. Any song
+ * but the current one can be dragged by its handle - a played song dragged below the current one plays
+ * again - and a played song can be sent straight to play next. A move is shown at once and sent to the
+ * player when the drag ends. The list opens on the current song.
  */
 @Composable
 fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
@@ -51,13 +54,16 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
     LaunchedEffect(state.queue) { if (dragFrom == null) entries = state.queue }
 
     val current = state.currentQueueIndex
-    val listState = rememberLazyListState()
+    // While dragging, the current song's place in the local copy, so the section headers follow the drag.
+    val currentKey = state.queue.getOrNull(current)?.key
+    val shownCurrent = entries.indexOfFirst { it.key == currentKey }.takeIf { it >= 0 } ?: current
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current + HEADER_ITEMS).coerceAtLeast(0))
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
-        // Header items come first: subtract them to get queue positions.
-        val offset = 2
-        val f = from.index - offset
-        val t = to.index - offset
-        if (f !in entries.indices || t !in entries.indices || f <= current || t <= current) return@rememberReorderableLazyListState
+        val f = from.index - HEADER_ITEMS
+        val t = to.index - HEADER_ITEMS
+        if (f !in entries.indices || t !in entries.indices || entries[f].key == currentKey || entries[t].key == currentKey) {
+            return@rememberReorderableLazyListState
+        }
         entries = entries.toMutableList().apply { add(t, removeAt(f)) }
     }
 
@@ -69,10 +75,25 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
                     Text(stringResource(R.string.queue), style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary)
                 }
             }
-            item(key = "now") { SectionHeader(stringResource(R.string.now_playing)) }
             itemsIndexed(entries, key = { _, e -> e.key }) { index, entry ->
-                ReorderableItem(reorder, key = entry.key, enabled = index > current) { dragging ->
-                    QueueRow(vm, entry, tracksById[entry.trackId], index, current, dragging) {
+                val isCurrent = entry.key == currentKey
+                ReorderableItem(reorder, key = entry.key, enabled = !isCurrent) { dragging ->
+                    QueueRow(
+                        vm = vm,
+                        entry = entry,
+                        track = tracksById[entry.trackId],
+                        header = when {
+                            dragging -> null
+                            index == 0 && shownCurrent > 0 -> R.string.queue_played
+                            index == shownCurrent -> R.string.now_playing
+                            index == shownCurrent + 1 -> R.string.next_in_queue
+                            else -> null
+                        },
+                        isCurrent = isCurrent,
+                        isPlayed = index < shownCurrent,
+                        dragging = dragging,
+                        onPlayNext = { vm.playback.moveQueueItem(index, current) },
+                    ) {
                         Modifier.draggableHandle(
                             onDragStarted = { dragFrom = index },
                             onDragStopped = {
@@ -89,29 +110,37 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
     }
 }
 
+/** Items above the queue's rows in the list: the top bar. */
+private const val HEADER_ITEMS = 1
+
 @Composable
 private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
     vm: MusicViewModel,
     entry: QueueEntry,
     track: com.spotioffline.core.model.Track?,
-    index: Int,
-    current: Int,
+    header: Int?,
+    isCurrent: Boolean,
+    isPlayed: Boolean,
     dragging: Boolean,
+    onPlayNext: () -> Unit,
     handle: sh.calvin.reorderable.ReorderableCollectionItemScope.() -> Modifier,
 ) {
-    if (track == null || index < current) return
+    if (track == null) return
     Column(Modifier.background(if (dragging) SpotiTheme.colors.surfaceHighlight else SpotiTheme.colors.background)) {
-        if (index == current + 1) SectionHeader(stringResource(R.string.next_in_queue))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (header != null) SectionHeader(stringResource(header))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (isPlayed && !dragging) 0.6f else 1f)) {
             TrackRow(
                 title = track.title,
                 subtitle = track.artist,
                 coverModel = track.coverArtUri,
-                isCurrent = index == current,
+                isCurrent = isCurrent,
                 onClick = { vm.playback.playQueueItem(entry.mediaItemIndex) },
                 modifier = Modifier.weight(1f),
             )
-            if (index > current) {
+            if (isPlayed) {
+                SpotiIconButton(SpotiIcons.PlayNext, stringResource(R.string.action_play_next), onPlayNext)
+            }
+            if (!isCurrent) {
                 Icon(SpotiIcons.ListView, null, tint = SpotiTheme.colors.textSecondary, modifier = handle().padding(16.dp))
             }
         }
