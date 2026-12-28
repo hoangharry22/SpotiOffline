@@ -1,5 +1,6 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.runtime.derivedStateOf
 import com.spotioffline.core.ui.component.BackToTopButton
 import com.spotioffline.core.ui.component.rememberShowsBackToTop
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,7 +72,11 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         entries = entries.toMutableList().apply { add(t, removeAt(f)) }
     }
 
-    val showsBackToTop = rememberShowsBackToTop(listState)
+    // Offered once the playing song's row has scrolled out of sight, in either direction.
+    val currentRow = shownCurrent + HEADER_ITEMS
+    val showsJump by remember {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.let { rows -> rows.isNotEmpty() && rows.none { it.index == currentRow } } }
+    }
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
     Column(Modifier.fillMaxSize()) {
@@ -118,10 +123,11 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         }
     }
     BackToTopButton(
-        showsBackToTop,
-        stringResource(R.string.back_to_top),
-        { scope.launch { listState.animateScrollToItem(0) } },
+        showsJump,
+        stringResource(R.string.back_to_now_playing),
+        { scope.launch { listState.animateScrollToItem(currentRow) } },
         Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+        icon = SpotiIcons.Music,
     )
     }
 }

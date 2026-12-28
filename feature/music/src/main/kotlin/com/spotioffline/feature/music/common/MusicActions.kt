@@ -45,12 +45,10 @@ val LocalMusicActions = staticCompositionLocalOf<MusicActions> { error("MusicAct
 @Composable
 fun MusicActionsHost(vm: MusicViewModel, actions: MusicActions) {
     val context = LocalContext.current
-    val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
     val playlists = vm.library.playlists.collectAsStateWithLifecycle().value.itemsOrNull.orEmpty()
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
     actions.trackOptions?.let { (track, fromPlaylistId) ->
-        val liked = track.id in favorites
         val playingNext = stringResource(R.string.playing_next)
         val addedToQueue = stringResource(R.string.added_to_queue)
         val fromPlaylist = playlists.firstOrNull { it.id == fromPlaylistId && !it.isBuiltIn }
@@ -62,7 +60,6 @@ fun MusicActionsHost(vm: MusicViewModel, actions: MusicActions) {
             coverModel = track.coverArtUri,
             onDismiss = { actions.trackOptions = null },
             options = buildList {
-                add(SheetOption(stringResource(if (liked) R.string.action_unlike else R.string.action_like), if (liked) SpotiIcons.Heart else SpotiIcons.HeartOutline, { vm.toggleFavorite(track.id) }, active = liked))
                 add(SheetOption(stringResource(R.string.action_play_next), SpotiIcons.PlayNext, {
                     vm.playNext(listOf(track))
                     toast(playingNext)

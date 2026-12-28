@@ -57,7 +57,6 @@ import kotlin.math.abs
 fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit) {
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
     val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
-    val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
     val sleep by vm.playback.sleepTimer.collectAsStateWithLifecycle()
     val track = state.currentTrackId?.let(tracksById::get) ?: return
     val parent = state.parent
@@ -111,8 +110,6 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                     Text(it, style = SpotiTheme.type.label, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
-            val actions = LocalMusicActions.current
-            SpotiIconButton(SpotiIcons.More, stringResource(R.string.more_options), { actions.openTrackOptions(track) })
             SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), { sleepOptionsOpen = true }, active = sleep.isActive)
         }
 
@@ -150,13 +147,8 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 Text(track.title, style = SpotiTheme.type.headline, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track.artist, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val liked = track.id in favorites
-            SpotiIconButton(
-                if (liked) SpotiIcons.Heart else SpotiIcons.HeartOutline,
-                stringResource(R.string.like),
-                { vm.toggleFavorite(track.id) },
-                tint = if (liked) SpotiTheme.colors.accent else SpotiTheme.colors.textPrimary,
-            )
+            val actions = LocalMusicActions.current
+            SpotiIconButton(SpotiIcons.MoreVertical, stringResource(R.string.more_options), { actions.openTrackOptions(track) })
         }
 
         val duration = state.durationMs.coerceAtLeast(1L)

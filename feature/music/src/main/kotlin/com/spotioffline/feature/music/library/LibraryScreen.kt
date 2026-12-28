@@ -1,5 +1,7 @@
 package com.spotioffline.feature.music.library
 
+import com.spotioffline.core.model.BuiltInList
+import com.spotioffline.core.model.builtInList
 import com.spotioffline.feature.music.common.aboveMiniPlayer
 import com.spotioffline.core.ui.component.BackToTopButton
 import com.spotioffline.core.ui.component.rememberShowsBackToTop
@@ -163,7 +165,7 @@ private fun entriesFor(vm: MusicViewModel, filter: LibraryFilter): List<Entry>? 
             Entry("recent", stringResource(R.string.recently_played), stringResource(R.string.playlist), historyCover(recent.itemsOrNull), false, Route.RecentlyPlayed),
             Entry("top", stringResource(R.string.most_played), stringResource(R.string.playlist), historyCover(top.itemsOrNull), false, Route.MostPlayed),
         )
-        list.map { p ->
+        list.filter { it.builtInList != BuiltInList.FAVORITES }.map { p ->
             Entry("p${p.id}", playlistTitle(p), "${stringResource(R.string.playlist)} • ${songsCount(p.trackCount)}", coverOf(p.coverArtUris), false, Route.Playlist(p.id))
         } + history
     }

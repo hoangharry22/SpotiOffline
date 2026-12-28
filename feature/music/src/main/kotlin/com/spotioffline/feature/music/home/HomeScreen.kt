@@ -1,5 +1,7 @@
 package com.spotioffline.feature.music.home
 
+import com.spotioffline.core.model.BuiltInList
+import com.spotioffline.core.model.builtInList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +63,7 @@ fun HomeScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValu
     val byId = remember(allAlbums) { allAlbums.associateBy { it.id } }
 
     val shortcuts = buildList {
-        playlists.itemsOrNull?.firstOrNull()?.let { add(Shortcut("p${it.id}", playlistTitle(it), it.coverArtUris.firstOrNull(), Route.Playlist(it.id))) }
+        playlists.itemsOrNull?.firstOrNull { it.builtInList != BuiltInList.FAVORITES }?.let { add(Shortcut("p${it.id}", playlistTitle(it), it.coverArtUris.firstOrNull(), Route.Playlist(it.id))) }
         if (topTracks.isNotEmpty()) add(Shortcut("top", stringResource(R.string.most_played), topTracks.first().coverArtUri, Route.MostPlayed))
         recentTracks.map { it.albumId }.distinct().mapNotNull(byId::get).forEach { add(Shortcut("a${it.id}", it.title, it.coverArtUri, Route.Album(it.id))) }
         allAlbums.sortedByDescending { it.dateAddedSeconds }.forEach { add(Shortcut("a${it.id}", it.title, it.coverArtUri, Route.Album(it.id))) }

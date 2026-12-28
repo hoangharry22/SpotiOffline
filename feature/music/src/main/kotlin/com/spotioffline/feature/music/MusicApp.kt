@@ -74,7 +74,6 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
 
     val state by vm.playbackStill.collectAsStateWithLifecycle()
     val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
-    val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
     val current = state.currentTrackId?.let(tracksById::get)
 
     fun open(route: Route) { stack.add(route) }

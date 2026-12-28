@@ -58,7 +58,13 @@ private fun rememberShowsBackToTop(key: Any, position: () -> Pair<Int, Int>): Bo
 
 /** The pill Spotify shows while scrolling up a long list; tapping it scrolls back to the top. */
 @Composable
-fun BackToTopButton(visible: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BackToTopButton(
+    visible: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = SpotiIcons.ArrowUp,
+) {
     AnimatedVisibility(
         visible,
         modifier = modifier,
@@ -73,7 +79,7 @@ fun BackToTopButton(visible: Boolean, label: String, onClick: () -> Unit, modifi
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(SpotiIcons.ArrowUp, null, Modifier.size(18.dp), tint = SpotiTheme.colors.background)
+            Icon(icon, null, Modifier.size(18.dp), tint = SpotiTheme.colors.background)
             Spacer(Modifier.width(6.dp))
             Text(label, style = SpotiTheme.type.label, color = SpotiTheme.colors.background)
         }
