@@ -40,6 +40,7 @@ import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.LocalMusicActions
 
 /**
  * The shared layout of every collection: a cover-tinted header with Play and Shuffle, the songs, and
@@ -58,10 +59,12 @@ fun CollectionScreen(
     bottomPadding: PaddingValues,
     circularCover: Boolean = false,
     numbered: Boolean = false,
+    playlistId: Long? = null,
+    headerActions: @Composable () -> Unit = {},
     extra: LazyListScope.() -> Unit = {},
 ) {
+    val actions = LocalMusicActions.current
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
-    val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val headerHeightPx = with(LocalDensity.current) { 360.dp.toPx() }
     val collapse by remember {
@@ -91,6 +94,7 @@ fun CollectionScreen(
                             { tracks?.let { vm.shuffle(it, parent) } },
                             active = state.shuffleEnabled && state.parent == parent,
                         )
+                        headerActions()
                     },
                 )
             }
@@ -105,9 +109,7 @@ fun CollectionScreen(
                         index = if (numbered) index + 1 else null,
                         isCurrent = track.id == state.currentTrackId,
                         onClick = { vm.play(tracks, index, parent) },
-                        onMore = { vm.toggleFavorite(track.id) },
-                        moreIcon = if (track.id in favorites) SpotiIcons.Heart else SpotiIcons.HeartOutline,
-                        moreActive = track.id in favorites,
+                        onMore = { actions.openTrackOptions(track, playlistId) },
                     )
                 }
             }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,9 @@ import com.spotioffline.core.ui.component.BottomNav
 import com.spotioffline.core.ui.component.BottomNavItem
 import com.spotioffline.core.ui.component.MiniPlayer
 import com.spotioffline.core.ui.icon.SpotiIcons
+import com.spotioffline.feature.music.common.LocalMusicActions
+import com.spotioffline.feature.music.common.MusicActions
+import com.spotioffline.feature.music.common.MusicActionsHost
 import com.spotioffline.feature.music.common.StatusBarScrim
 import com.spotioffline.feature.music.detail.AlbumScreen
 import com.spotioffline.feature.music.detail.ArtistScreen
@@ -40,6 +44,7 @@ import com.spotioffline.feature.music.detail.GenreScreen
 import com.spotioffline.feature.music.detail.HistoryScreen
 import com.spotioffline.feature.music.detail.PlaylistScreen
 import com.spotioffline.feature.music.home.HomeScreen
+import com.spotioffline.feature.music.mix.MixScreen
 import com.spotioffline.feature.music.library.LibraryScreen
 import com.spotioffline.feature.music.navigation.Route
 import com.spotioffline.feature.music.navigation.Tab
@@ -69,6 +74,14 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
 
     fun open(route: Route) { stack.add(route) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    val actions = remember {
+        MusicActions(navigate = { route ->
+            // Opened from the player or queue: close them so the screen shows.
+            queueOpen = false
+            playerOpen = false
+            stacks.getValue(tab).add(route)
+        })
+    }
 
     BackHandler(enabled = !playerOpen && (stack.size > 1 || tab != Tab.Home)) {
         if (stack.size > 1) back() else tab = Tab.Home
@@ -76,6 +89,7 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
     BackHandler(enabled = playerOpen && !queueOpen) { playerOpen = false }
     BackHandler(enabled = queueOpen) { queueOpen = false }
 
+    CompositionLocalProvider(LocalMusicActions provides actions) {
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab to stack.last(),
@@ -136,6 +150,8 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
         AnimatedVisibility(visible = queueOpen && playerOpen, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             QueueScreen(vm, onClose = { queueOpen = false })
         }
+        MusicActionsHost(vm, actions)
+    }
     }
 }
 
@@ -153,5 +169,6 @@ private fun Screen(vm: MusicViewModel, route: Route, open: (Route) -> Unit, back
         is Route.Folder -> FolderScreen(vm, route.path, back, p)
         Route.RecentlyPlayed -> HistoryScreen(vm, mostPlayed = false, back, p)
         Route.MostPlayed -> HistoryScreen(vm, mostPlayed = true, back, p)
+        is Route.Mix -> MixScreen(vm, route.index, back, p)
     }
 }

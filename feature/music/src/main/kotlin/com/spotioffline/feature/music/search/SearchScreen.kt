@@ -49,6 +49,7 @@ import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.LocalMusicActions
 import com.spotioffline.feature.music.common.itemsOrNull
 import com.spotioffline.feature.music.common.playlistTitle
 import com.spotioffline.feature.music.navigation.Route
@@ -66,6 +67,7 @@ fun SearchScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingVa
     val genres = vm.library.genres.collectAsStateWithLifecycle().value.itemsOrNull.orEmpty()
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val actions = LocalMusicActions.current
 
     val trackIndex = remember(tracks) { SearchIndex(tracks) { listOf(it.title, it.artist, it.album) } }
     val artistIndex = remember(artists) { SearchIndex(artists) { listOf(it.name) } }
@@ -117,7 +119,7 @@ fun SearchScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingVa
                     TrackRow(t.title, t.artist, {
                         focus.clearFocus()
                         vm.play(foundTracks, foundTracks.indexOf(t))
-                    }, coverModel = t.coverArtUri, isCurrent = t.id == state.currentTrackId)
+                    }, coverModel = t.coverArtUri, isCurrent = t.id == state.currentTrackId, onMore = { actions.openTrackOptions(t) })
                 }
             }
             if (foundArtists.isNotEmpty()) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -16,6 +17,9 @@ import com.spotioffline.core.ui.component.MediaCard
 import com.spotioffline.core.ui.component.SectionHeader
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.LocalMusicActions
+import com.spotioffline.core.ui.component.SpotiIconButton
+import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.feature.music.common.albumsCount
 import com.spotioffline.feature.music.common.itemsOrNull
 import com.spotioffline.feature.music.common.playlistTitle
@@ -81,6 +85,8 @@ fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Pa
     val playlist = playlists.itemsOrNull?.firstOrNull { it.id == id }
     val tracks by remember(id) { vm.library.playlistTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
     val list = tracks.itemsOrNull
+    // Deleted while open: leave the screen.
+    LaunchedEffect(playlists, playlist) { if (playlists is LibraryContent.Ready && playlist == null) onBack() }
     CollectionScreen(
         vm = vm,
         title = playlist?.let { playlistTitle(it) }.orEmpty(),
@@ -90,6 +96,16 @@ fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Pa
         parent = PlaybackParent.Playlist(id),
         onBack = onBack,
         bottomPadding = padding,
+        playlistId = id,
+        headerActions = {
+            if (playlist != null && !playlist.isBuiltIn) {
+                val actions = LocalMusicActions.current
+                SpotiIconButton(SpotiIcons.Edit, stringResource(R.string.rename_playlist), { actions.renaming = playlist })
+                SpotiIconButton(SpotiIcons.Delete, stringResource(R.string.delete_playlist), {
+                    actions.deleting = playlist
+                })
+            }
+        },
     )
 }
 

@@ -9,6 +9,17 @@ import com.spotioffline.feature.playback.PlaybackController
 import com.spotioffline.feature.scanner.MediaScanner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import com.spotioffline.core.data.LibraryContent
+import com.spotioffline.feature.music.mix.Mix
+import com.spotioffline.feature.music.mix.MixGenerator
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -22,6 +33,23 @@ class MusicViewModel @Inject constructor(
     val scanner: MediaScanner,
 ) : ViewModel() {
 
+    /** Today's generated mixes, rebuilt when the library or the listening history changes. */
+    val mixes: StateFlow<List<Mix>> = combine(
+        library.tracks,
+        library.mostPlayedTracks(),
+        library.recentlyPlayedTracks(),
+    ) { all, top, recent ->
+        MixGenerator.generate(
+            library = (all as? LibraryContent.Ready)?.items.orEmpty(),
+            mostPlayed = (top as? LibraryContent.Ready)?.items.orEmpty(),
+            recentlyPlayed = (recent as? LibraryContent.Ready)?.items.orEmpty(),
+            daySeed = LocalDate.now().toEpochDay(),
+        )
+    }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     fun play(tracks: List<Track>, index: Int = 0, parent: PlaybackParent? = null, shuffled: Boolean? = null) {
         if (tracks.isEmpty()) return
         playback.playTracks(tracks, index.coerceIn(tracks.indices), parent, shuffled)
@@ -30,6 +58,34 @@ class MusicViewModel @Inject constructor(
     fun shuffle(tracks: List<Track>, parent: PlaybackParent? = null) {
         if (tracks.isEmpty()) return
         play(tracks, playback.shuffleStartIn(tracks), parent, shuffled = true)
+    }
+
+    fun playNext(tracks: List<Track>) = playback.playNext(tracks)
+
+    fun addToQueue(tracks: List<Track>) = playback.addToQueue(tracks)
+
+    fun addToPlaylist(playlistId: Long, tracks: List<Track>) {
+        viewModelScope.launch { library.addTracksToPlaylist(playlistId, tracks.map { it.id }) }
+    }
+
+    /** Creates a playlist named [name] holding [tracks] (none for an empty one). */
+    fun createPlaylist(name: String, tracks: List<Track>) {
+        viewModelScope.launch {
+            val id = library.createPlaylist(name) ?: return@launch
+            if (tracks.isNotEmpty()) library.addTracksToPlaylist(id, tracks.map { it.id })
+        }
+    }
+
+    fun renamePlaylist(playlistId: Long, name: String) {
+        viewModelScope.launch { library.renamePlaylist(playlistId, name) }
+    }
+
+    fun deletePlaylist(playlistId: Long) {
+        viewModelScope.launch { library.deletePlaylist(playlistId) }
+    }
+
+    fun removeFromPlaylist(playlistId: Long, trackId: Long) {
+        viewModelScope.launch { library.removeTracksFromPlaylist(playlistId, listOf(trackId)) }
     }
 
     fun toggleFavorite(trackId: Long) {

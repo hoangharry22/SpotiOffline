@@ -44,6 +44,7 @@ import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.LocalMusicActions
 import com.spotioffline.feature.music.common.formatDuration
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -85,6 +86,8 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                     Text(it, style = SpotiTheme.type.label, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
+            val actions = LocalMusicActions.current
+            SpotiIconButton(SpotiIcons.More, stringResource(R.string.more_options), { actions.openTrackOptions(track) })
             SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), {
                 if (sleep.isActive) vm.playback.clearSleepTimer() else vm.playback.startSleepTimerAtEndOfTrack()
             }, active = sleep.isActive)

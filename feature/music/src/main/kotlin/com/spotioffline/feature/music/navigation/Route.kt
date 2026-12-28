@@ -12,6 +12,7 @@ sealed interface Route {
     data class Folder(val path: String) : Route
     data object RecentlyPlayed : Route
     data object MostPlayed : Route
+    data class Mix(val index: Int) : Route
 }
 
 enum class Tab(val root: Route) { Home(Route.Home), Search(Route.Search), Library(Route.Library) }

@@ -29,6 +29,7 @@ import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
 import com.spotioffline.feature.music.common.itemsOrNull
 import com.spotioffline.feature.music.common.playlistTitle
+import com.spotioffline.feature.music.mix.MixCard
 import com.spotioffline.feature.music.navigation.Route
 import java.time.LocalTime
 
@@ -47,6 +48,7 @@ fun HomeScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValu
     val recent by remember { vm.library.recentlyPlayedTracks() }.collectAsStateWithLifecycle(LibraryContent.Loading)
     val top by remember { vm.library.mostPlayedTracks() }.collectAsStateWithLifecycle(LibraryContent.Loading)
 
+    val mixes by vm.mixes.collectAsStateWithLifecycle()
     val recentTracks = recent.itemsOrNull.orEmpty()
     val topTracks = top.itemsOrNull.orEmpty()
     val allAlbums = albums.itemsOrNull.orEmpty()
@@ -87,6 +89,13 @@ fun HomeScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValu
                     color = SpotiTheme.colors.textSecondary,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
+            }
+        }
+        if (mixes.isNotEmpty()) {
+            item {
+                Shelf(stringResource(R.string.shelf_mixes)) {
+                    items(mixes, key = { "m${it.index}" }) { mix -> MixCard(mix, { onOpen(Route.Mix(mix.index)) }) }
+                }
             }
         }
         if (recentTracks.isNotEmpty()) {

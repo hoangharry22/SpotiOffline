@@ -40,6 +40,7 @@ import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.LocalMusicActions
 import com.spotioffline.feature.music.common.albumsCount
 import com.spotioffline.feature.music.common.itemsOrNull
 import com.spotioffline.feature.music.common.playlistTitle
@@ -64,6 +65,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
     var grid by rememberSaveable { mutableStateOf(false) }
     val scanning by vm.scanner.progress.collectAsStateWithLifecycle()
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val actions = LocalMusicActions.current
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -73,6 +75,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             } else {
                 SpotiIconButton(SpotiIcons.Refresh, stringResource(R.string.rescan), { vm.scanner.requestScan() })
             }
+            SpotiIconButton(SpotiIcons.Add, stringResource(R.string.create_playlist), { actions.newPlaylist = emptyList() })
             SpotiIconButton(if (grid) SpotiIcons.ListView else SpotiIcons.Grid, stringResource(R.string.toggle_layout), { grid = !grid })
         }
         FilterChipRow(
@@ -91,7 +94,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 } else {
                     items(tracks.size, key = { tracks[it].id }) { index ->
                         val track = tracks[index]
-                        TrackRow(track.title, track.artist, { vm.play(tracks, index) }, coverModel = track.coverArtUri, isCurrent = track.id == state.currentTrackId)
+                        TrackRow(track.title, track.artist, { vm.play(tracks, index) }, coverModel = track.coverArtUri, isCurrent = track.id == state.currentTrackId, onMore = { actions.openTrackOptions(track) })
                     }
                 }
             }
