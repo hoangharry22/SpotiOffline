@@ -15,7 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.spotioffline.core.ui.component.SpotiIconButton
+import com.spotioffline.core.ui.icon.SpotiIcons
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,12 +66,18 @@ fun HomeScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValu
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item {
-            Text(
-                stringResource(greeting()),
-                style = SpotiTheme.type.headline,
-                color = SpotiTheme.colors.textPrimary,
-                modifier = Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
-            )
+            Row(
+                Modifier.statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(greeting()),
+                    style = SpotiTheme.type.headline,
+                    color = SpotiTheme.colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                SpotiIconButton(SpotiIcons.Settings, stringResource(R.string.settings), { onOpen(Route.Settings) })
+            }
         }
         if (shortcuts.isNotEmpty()) {
             item {

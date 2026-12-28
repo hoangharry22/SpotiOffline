@@ -13,6 +13,8 @@ sealed interface Route {
     data object RecentlyPlayed : Route
     data object MostPlayed : Route
     data class Mix(val index: Int) : Route
+    data object Settings : Route
+    data object Equalizer : Route
 }
 
 enum class Tab(val root: Route) { Home(Route.Home), Search(Route.Search), Library(Route.Library) }

@@ -20,6 +20,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import com.spotioffline.feature.scanner.LyricsReader
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -31,7 +35,22 @@ class MusicViewModel @Inject constructor(
     val library: LibraryRepository,
     val playback: PlaybackController,
     val scanner: MediaScanner,
+    private val lyricsReader: LyricsReader,
 ) : ViewModel() {
+
+    /** The playing song's lyrics, read from the device when the song changes. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val lyrics: StateFlow<LyricsState> = combine(
+        playback.playbackState.map { it.currentTrackId }.distinctUntilChanged(),
+        library.tracksById,
+    ) { id, byId -> id?.let(byId::get)?.path }
+        .distinctUntilChanged()
+        .transformLatest { path ->
+            emit(LyricsState.Loading)
+            emit(path?.let { lyricsReader.read(it) }?.let(LyricsState::of) ?: LyricsState.None)
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
 
     /** Today's generated mixes, rebuilt when the library or the listening history changes. */
     val mixes: StateFlow<List<Mix>> = combine(

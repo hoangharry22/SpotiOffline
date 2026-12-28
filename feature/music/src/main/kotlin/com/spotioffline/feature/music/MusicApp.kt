@@ -45,9 +45,12 @@ import com.spotioffline.feature.music.detail.HistoryScreen
 import com.spotioffline.feature.music.detail.PlaylistScreen
 import com.spotioffline.feature.music.home.HomeScreen
 import com.spotioffline.feature.music.mix.MixScreen
+import com.spotioffline.feature.music.settings.EqualizerScreen
+import com.spotioffline.feature.music.settings.SettingsScreen
 import com.spotioffline.feature.music.library.LibraryScreen
 import com.spotioffline.feature.music.navigation.Route
 import com.spotioffline.feature.music.navigation.Tab
+import com.spotioffline.feature.music.player.LyricsScreen
 import com.spotioffline.feature.music.player.NowPlayingScreen
 import com.spotioffline.feature.music.player.QueueScreen
 import com.spotioffline.feature.music.search.SearchScreen
@@ -65,6 +68,7 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
     val stacks = remember { Tab.entries.associateWith { mutableStateListOf(it.root) } }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val stack: SnapshotStateList<Route> = stacks.getValue(tab)
 
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
@@ -78,6 +82,7 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
         MusicActions(navigate = { route ->
             // Opened from the player or queue: close them so the screen shows.
             queueOpen = false
+            lyricsOpen = false
             playerOpen = false
             stacks.getValue(tab).add(route)
         })
@@ -86,7 +91,8 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
     BackHandler(enabled = !playerOpen && (stack.size > 1 || tab != Tab.Home)) {
         if (stack.size > 1) back() else tab = Tab.Home
     }
-    BackHandler(enabled = playerOpen && !queueOpen) { playerOpen = false }
+    BackHandler(enabled = playerOpen && !queueOpen && !lyricsOpen) { playerOpen = false }
+    BackHandler(enabled = lyricsOpen) { lyricsOpen = false }
     BackHandler(enabled = queueOpen) { queueOpen = false }
 
     CompositionLocalProvider(LocalMusicActions provides actions) {
@@ -145,10 +151,13 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
             enter = slideInVertically { it },
             exit = slideOutVertically { it },
         ) {
-            NowPlayingScreen(vm, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true })
+            NowPlayingScreen(vm, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onOpenLyrics = { lyricsOpen = true })
         }
         AnimatedVisibility(visible = queueOpen && playerOpen, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             QueueScreen(vm, onClose = { queueOpen = false })
+        }
+        AnimatedVisibility(visible = lyricsOpen && playerOpen && current != null, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            current?.let { LyricsScreen(vm, it, onClose = { lyricsOpen = false }) }
         }
         MusicActionsHost(vm, actions)
     }
@@ -170,5 +179,7 @@ private fun Screen(vm: MusicViewModel, route: Route, open: (Route) -> Unit, back
         Route.RecentlyPlayed -> HistoryScreen(vm, mostPlayed = false, back, p)
         Route.MostPlayed -> HistoryScreen(vm, mostPlayed = true, back, p)
         is Route.Mix -> MixScreen(vm, route.index, back, p)
+        Route.Settings -> SettingsScreen(vm, back, { open(Route.Equalizer) }, p)
+        Route.Equalizer -> EqualizerScreen(back, p)
     }
 }

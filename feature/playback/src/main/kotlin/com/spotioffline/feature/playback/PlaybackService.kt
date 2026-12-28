@@ -135,6 +135,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var forwardingPlayer: PlaybackForwardingPlayer
     private lateinit var mediaSession: MediaSession
+    private lateinit var widgetUpdater: PlaybackWidgetUpdater
     private lateinit var playHistoryRecorder: PlayHistoryRecorder
     private lateinit var resumePositionRecorder: ResumePositionRecorder
     private lateinit var crossfade: Crossfade
@@ -529,6 +530,8 @@ class PlaybackService : MediaSessionService() {
             ),
         )
 
+        widgetUpdater = PlaybackWidgetUpdater(this, mediaSession).also { it.attach() }
+
         updateMediaButtons()
         applyRepeatMode(repeatMode)
         registerHeadsetReceiver()
@@ -728,6 +731,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        widgetUpdater.detach()
         unregisterReceiver(headsetReceiver)
         getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(audioDeviceCallback)
         crossfade.detach()

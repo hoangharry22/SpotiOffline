@@ -1,0 +1,122 @@
+package com.spotioffline.feature.playback
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.view.KeyEvent
+import android.widget.RemoteViews
+import androidx.annotation.OptIn
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaSession
+import com.google.common.util.concurrent.FutureCallback
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.MoreExecutors
+
+/**
+ * The home screen widget: the playing song with previous, play/pause and next.
+ *
+ * Its buttons send media key presses to [PlaybackButtonReceiver], so they work whether or not the app is
+ * open, and tapping the rest opens the app. [PlaybackWidgetUpdater] redraws it from the player itself.
+ */
+class PlaybackWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        PlaybackWidgets.draw(context, PlaybackWidgets.last)
+    }
+}
+
+/** What the widget shows. */
+internal data class WidgetContent(val title: String?, val artist: String?, val isPlaying: Boolean, val cover: Bitmap?)
+
+internal object PlaybackWidgets {
+    /** Kept so a widget added while music plays starts with the song rather than blank. */
+    @Volatile
+    var last = WidgetContent(null, null, isPlaying = false, cover = null)
+
+    fun draw(context: Context, content: WidgetContent) {
+        last = content
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, PlaybackWidgetProvider::class.java))
+        if (ids.isEmpty()) return
+        val views = RemoteViews(context.packageName, R.layout.widget_playback).apply {
+            setTextViewText(R.id.widget_title, content.title ?: context.getString(R.string.widget_nothing_playing))
+            setTextViewText(R.id.widget_artist, content.artist ?: context.getString(R.string.widget_tap_to_open))
+            if (content.cover != null) setImageViewBitmap(R.id.widget_cover, content.cover)
+            else setImageViewResource(R.id.widget_cover, R.drawable.widget_music)
+            setImageViewResource(R.id.widget_play_pause, if (content.isPlaying) R.drawable.widget_pause else R.drawable.widget_play)
+            setOnClickPendingIntent(R.id.widget_previous, mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS))
+            setOnClickPendingIntent(R.id.widget_play_pause, mediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+            setOnClickPendingIntent(R.id.widget_next, mediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT))
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+                setOnClickPendingIntent(
+                    R.id.widget_root,
+                    PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                )
+            }
+        }
+        manager.updateAppWidget(ids, views)
+    }
+
+    private fun mediaKey(context: Context, keyCode: Int): PendingIntent {
+        val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+            .setComponent(ComponentName(context, PlaybackButtonReceiver::class.java))
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        return PendingIntent.getBroadcast(context, keyCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+}
+
+/** Follows the player in [PlaybackService] and redraws the widget when the song or play state changes. */
+@OptIn(UnstableApi::class)
+internal class PlaybackWidgetUpdater(private val context: Context, private val session: MediaSession) : Player.Listener {
+    private val player get() = session.player
+    private var coverFor: Any? = null
+    private var cover: Bitmap? = null
+
+    fun attach() {
+        player.addListener(this)
+        redraw()
+    }
+
+    fun detach() {
+        player.removeListener(this)
+        PlaybackWidgets.draw(context, PlaybackWidgets.last.copy(isPlaying = false))
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        if (events.containsAny(Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) redraw()
+    }
+
+    private fun redraw() {
+        val metadata = player.mediaMetadata
+        val key = metadata.artworkUri ?: metadata.artworkData?.contentHashCode()
+        fun draw() = PlaybackWidgets.draw(
+            context,
+            WidgetContent(metadata.title?.toString(), metadata.artist?.toString(), player.isPlaying, cover),
+        )
+        if (key == coverFor) return draw()
+        coverFor = key
+        cover = null
+        draw()
+        val future = session.bitmapLoader.loadBitmapFromMetadata(metadata) ?: return
+        Futures.addCallback(future, object : FutureCallback<Bitmap> {
+            override fun onSuccess(result: Bitmap) {
+                if (coverFor != key) return
+                cover = scaled(result)
+                draw()
+            }
+            override fun onFailure(t: Throwable) = Unit
+        }, MoreExecutors.directExecutor())
+    }
+
+    /** Widgets travel to the launcher through a binder, so the cover is kept small. */
+    private fun scaled(bitmap: Bitmap): Bitmap {
+        val max = 256
+        if (bitmap.width <= max && bitmap.height <= max) return bitmap
+        val ratio = max.toFloat() / maxOf(bitmap.width, bitmap.height)
+        return Bitmap.createScaledBitmap(bitmap, (bitmap.width * ratio).toInt(), (bitmap.height * ratio).toInt(), true)
+    }
+}

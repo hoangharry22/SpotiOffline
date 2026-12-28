@@ -52,7 +52,7 @@ import kotlin.math.abs
 
 /** The full-screen player: cover-tinted gradient, swipeable cover, seek bar and every transport control. */
 @Composable
-fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () -> Unit) {
+fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit) {
     val state by vm.playback.playbackState.collectAsStateWithLifecycle()
     val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
     val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
@@ -173,6 +173,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             )
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            SpotiIconButton(SpotiIcons.Lyrics, stringResource(R.string.lyrics), onOpenLyrics)
             Spacer(Modifier.weight(1f))
             SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
         }
