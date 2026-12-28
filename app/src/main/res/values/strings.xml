@@ -10,4 +10,9 @@
     <string name="next">Next</string>
     <string name="previous">Previous</string>
     <string name="rescan">Rescan</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Your Library</string>
+    <string name="component_gallery">Component gallery</string>
+    <string name="coming_soon">Coming in phase 3</string>
 </resources>
