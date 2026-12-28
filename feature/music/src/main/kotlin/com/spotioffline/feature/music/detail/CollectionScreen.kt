@@ -155,9 +155,10 @@ fun CollectionScreen(
         // "Back to top": offered while scrolling up through the songs, as Spotify does.
         AnimatedVisibility(
             scrollingUp && listState.firstVisibleItemIndex > 1,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp),
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            // Near the thumb: just above the mini player and bottom navigation.
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottomPadding).padding(bottom = 12.dp),
         ) {
             Row(
                 Modifier

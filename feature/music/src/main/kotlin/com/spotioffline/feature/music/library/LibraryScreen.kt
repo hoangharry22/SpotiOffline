@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spotioffline.core.ui.component.CoverImage
+import com.spotioffline.core.ui.component.coverOf
 import com.spotioffline.core.ui.component.CoverShape
 import com.spotioffline.core.ui.component.FilterChipRow
 import com.spotioffline.core.ui.component.MediaCard
@@ -133,12 +135,16 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
 @Composable
 private fun entriesFor(vm: MusicViewModel, filter: LibraryFilter): List<Entry>? = when (filter) {
     LibraryFilter.Playlists -> vm.library.playlists.collectAsStateWithLifecycle().value.itemsOrNull?.let { list ->
+        val recent by remember { vm.collectionTracks("recent") { vm.library.recentlyPlayedTracks() } }.collectAsStateWithLifecycle()
+        val top by remember { vm.collectionTracks("top") { vm.library.mostPlayedTracks() } }.collectAsStateWithLifecycle()
+        fun historyCover(tracks: List<com.spotioffline.core.model.Track>?) =
+            coverOf(tracks.orEmpty().mapNotNull { it.coverArtUri }.distinct())
         val history = listOf(
-            Entry("recent", stringResource(R.string.recently_played), stringResource(R.string.playlist), null, false, Route.RecentlyPlayed),
-            Entry("top", stringResource(R.string.most_played), stringResource(R.string.playlist), null, false, Route.MostPlayed),
+            Entry("recent", stringResource(R.string.recently_played), stringResource(R.string.playlist), historyCover(recent.itemsOrNull), false, Route.RecentlyPlayed),
+            Entry("top", stringResource(R.string.most_played), stringResource(R.string.playlist), historyCover(top.itemsOrNull), false, Route.MostPlayed),
         )
         list.map { p ->
-            Entry("p${p.id}", playlistTitle(p), "${stringResource(R.string.playlist)} • ${songsCount(p.trackCount)}", p.coverArtUris.firstOrNull(), false, Route.Playlist(p.id))
+            Entry("p${p.id}", playlistTitle(p), "${stringResource(R.string.playlist)} • ${songsCount(p.trackCount)}", coverOf(p.coverArtUris), false, Route.Playlist(p.id))
         } + history
     }
     LibraryFilter.Albums -> vm.library.albums.collectAsStateWithLifecycle().value.itemsOrNull?.map { a ->
@@ -151,7 +157,7 @@ private fun entriesFor(vm: MusicViewModel, filter: LibraryFilter): List<Entry>? 
         Entry("g${g.id}", g.name, songsCount(g.trackCount), g.coverArtUris.firstOrNull(), false, Route.Genre(g.id))
     }
     LibraryFilter.Folders -> vm.library.folders.collectAsStateWithLifecycle().value.itemsOrNull?.map { f ->
-        Entry("f${f.path}", f.name, songsCount(f.trackCount), f.coverArtUris.firstOrNull(), false, Route.Folder(f.path))
+        Entry("f${f.path}", f.name, songsCount(f.trackCount), coverOf(f.coverArtUris), false, Route.Folder(f.path))
     }
     LibraryFilter.Songs -> emptyList()
 }

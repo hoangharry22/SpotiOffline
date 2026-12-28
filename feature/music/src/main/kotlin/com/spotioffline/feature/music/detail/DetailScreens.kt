@@ -1,5 +1,6 @@
 package com.spotioffline.feature.music.detail
 
+import com.spotioffline.core.ui.component.coverOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
@@ -91,7 +92,7 @@ fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Pa
         vm = vm,
         title = playlist?.let { playlistTitle(it) }.orEmpty(),
         subtitle = listOfNotNull(stringResource(R.string.playlist), list?.let { songsCount(it.size) }).joinToString(" • "),
-        coverModel = playlist?.coverArtUris?.firstOrNull() ?: list?.firstOrNull()?.coverArtUri,
+        coverModel = playlist?.coverArtUris?.takeIf { it.isNotEmpty() }?.let(::coverOf) ?: list?.firstOrNull()?.coverArtUri,
         tracks = list,
         parent = PlaybackParent.Playlist(id),
         onBack = onBack,
@@ -130,11 +131,13 @@ fun GenreScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Paddi
 fun FolderScreen(vm: MusicViewModel, path: String, onBack: () -> Unit, padding: PaddingValues) {
     val tracks by remember(path) { vm.collectionTracks("folder$path") { vm.library.folderTracks(path, isVideo = false) } }.collectAsStateWithLifecycle()
     val list = tracks.itemsOrNull
+    val folders by vm.library.folders.collectAsStateWithLifecycle()
+    val folder = folders.itemsOrNull?.firstOrNull { it.path == path }
     CollectionScreen(
         vm = vm,
         title = path.trimEnd('/').substringAfterLast('/'),
         subtitle = listOfNotNull(stringResource(R.string.folder), list?.let { songsCount(it.size) }).joinToString(" • "),
-        coverModel = list?.firstOrNull()?.coverArtUri,
+        coverModel = folder?.coverArtUris?.takeIf { it.isNotEmpty() }?.let(::coverOf) ?: list?.firstOrNull()?.coverArtUri,
         tracks = list,
         parent = PlaybackParent.Folder(path, isVideo = false),
         onBack = onBack,
@@ -145,14 +148,15 @@ fun FolderScreen(vm: MusicViewModel, path: String, onBack: () -> Unit, padding: 
 @Composable
 fun HistoryScreen(vm: MusicViewModel, mostPlayed: Boolean, onBack: () -> Unit, padding: PaddingValues) {
     val tracks by remember(mostPlayed) {
-        if (mostPlayed) vm.library.mostPlayedTracks() else vm.library.recentlyPlayedTracks()
-    }.collectAsStateWithLifecycle(LibraryContent.Loading)
+        if (mostPlayed) vm.collectionTracks("top") { vm.library.mostPlayedTracks() }
+        else vm.collectionTracks("recent") { vm.library.recentlyPlayedTracks() }
+    }.collectAsStateWithLifecycle()
     val list = tracks.itemsOrNull
     CollectionScreen(
         vm = vm,
         title = stringResource(if (mostPlayed) R.string.most_played else R.string.recently_played),
         subtitle = list?.let { songsCount(it.size) }.orEmpty(),
-        coverModel = list?.firstOrNull()?.coverArtUri,
+        coverModel = coverOf(list.orEmpty().mapNotNull { it.coverArtUri }.distinct()),
         tracks = list,
         parent = if (mostPlayed) PlaybackParent.MostPlayed else PlaybackParent.RecentlyPlayed,
         onBack = onBack,

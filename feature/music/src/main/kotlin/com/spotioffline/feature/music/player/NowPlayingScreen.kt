@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,20 +74,26 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
     Column(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { translationY = pull.value }
+            // Watches the finger before the pull moves the player, so it reads the drag in screen terms.
             .pointerInput(Unit) {
+                val tracker = VelocityTracker()
                 detectVerticalDragGestures(
+                    onDragStart = { tracker.resetTracking() },
                     onVerticalDrag = { change, dy ->
                         change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
                         scope.launch { pull.snapTo((pull.value + dy).coerceAtLeast(0f)) }
                     },
                     onDragEnd = {
-                        if (pull.value > size.height / 4f) onClose()
+                        // A short flick down is enough, as is a slow pull past an eighth of the screen.
+                        val flung = tracker.calculateVelocity().y > 800f && pull.value > 24.dp.toPx()
+                        if (flung || pull.value > size.height / 8f) onClose()
                         else scope.launch { pull.animateTo(0f) }
                     },
                     onDragCancel = { scope.launch { pull.animateTo(0f) } },
                 )
             }
+            .graphicsLayer { translationY = pull.value }
             .background(Brush.verticalGradient(0f to tint, 0.75f to Color(0xFF121212)))
             .statusBarsPadding()
             .navigationBarsPadding()

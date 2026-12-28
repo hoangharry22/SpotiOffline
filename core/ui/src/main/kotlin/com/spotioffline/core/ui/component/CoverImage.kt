@@ -2,6 +2,8 @@ package com.spotioffline.core.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
@@ -45,7 +47,23 @@ fun CoverImage(
     }
     var failed by remember(model) { mutableStateOf(model == null) }
     Box(modifier.clip(clip).background(SpotiTheme.colors.placeholder), contentAlignment = Alignment.Center) {
-        if (failed) {
+        if (model is CoverCollage) {
+            // Four covers in a 2x2 grid, as Spotify shows a playlist of several albums.
+            Column(Modifier.fillMaxSize()) {
+                for (row in 0..1) {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        for (col in 0..1) {
+                            AsyncImage(
+                                model = model.uris[row * 2 + col],
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.weight(1f).fillMaxSize(),
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (failed) {
             Icon(fallbackIcon, null, tint = SpotiTheme.colors.textMuted, modifier = Modifier.fillMaxWidth(0.4f))
         } else {
             AsyncImage(
@@ -58,3 +76,11 @@ fun CoverImage(
         }
     }
 }
+
+/** Four covers shown as one, in a 2x2 grid - see [coverOf]. */
+data class CoverCollage(val uris: List<String>) {
+    override fun toString() = uris.first()
+}
+
+/** The picture for a collection of [uris]: a collage of the first four once there are four, else the first alone. */
+fun coverOf(uris: List<String>): Any? = if (uris.size >= 4) CoverCollage(uris.take(4)) else uris.firstOrNull()
