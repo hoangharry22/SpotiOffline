@@ -61,8 +61,10 @@ private data class Entry(val key: String, val title: String, val subtitle: Strin
 
 @Composable
 fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValues) {
-    var filter by rememberSaveable { mutableStateOf(LibraryFilter.Playlists) }
-    var grid by rememberSaveable { mutableStateOf(false) }
+    // Held by the view model: this screen leaves composition while a collection is open, and must come back
+    // on the tab it was showing.
+    var filter by vm.libraryFilter
+    var grid by vm.libraryGrid
     val scanning by vm.scanner.progress.collectAsStateWithLifecycle()
     val state by vm.playbackStill.collectAsStateWithLifecycle()
     val actions = LocalMusicActions.current

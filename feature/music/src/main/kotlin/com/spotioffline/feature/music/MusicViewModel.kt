@@ -54,6 +54,10 @@ class MusicViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
 
+    /** The Library's chosen tab and layout, kept while the Library is off screen. */
+    val libraryFilter = androidx.compose.runtime.mutableStateOf(com.spotioffline.feature.music.library.LibraryFilter.Playlists)
+    val libraryGrid = androidx.compose.runtime.mutableStateOf(false)
+
     /**
      * The player's state without the playhead, which moves twice a second while playing: what every screen but
      * the mini and full player watches, so they are not redrawn as the song plays on.
