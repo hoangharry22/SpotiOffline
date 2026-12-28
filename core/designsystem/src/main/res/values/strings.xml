@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="top_bar_selected_count">%1$d selected</string>
+    <string name="top_bar_clear_selection">Clear selection</string>
+    <string name="top_bar_more_actions">More actions</string>
+    <string name="top_bar_back">Back</string>
+    <string name="top_bar_close_search">Close search</string>
+    <string name="top_bar_search_hint">Search</string>
+    <string name="top_bar_select_all">Select all</string>
+    <string name="top_bar_deselect_all">Deselect all</string>
+    <string name="confirmation_dialog_cancel">Cancel</string>
+    <string name="dialog_reset">Reset</string>
+    <string name="dialog_ok">OK</string>
+    <string name="settings_dialog_save">Save</string>
+    <string name="settings_dialog_invalid">Invalid input</string>
+    <string name="settings_row_default">Default</string>
+    <string name="fab_menu_open">Show choices</string>
+    <string name="fab_menu_close">Close</string>
+    <string name="fab_scroll_to_top">Scroll to top</string>
+    <string name="fab_scroll_to_playing">Scroll to what\'s playing</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+
+    <!-- ArchiveTune's preset palettes - see ThemePalettes. -->
+    <string name="palette_default">Default</string>
+    <string name="palette_ocean_blue">Ocean Blue</string>
+    <string name="palette_arctic_blue">Arctic</string>
+    <string name="palette_midnight_navy">Midnight</string>
+    <string name="palette_sky_blue">Sky Blue</string>
+    <string name="palette_cobalt_blue">Cobalt</string>
+    <string name="palette_electric_blue">Electric</string>
+    <string name="palette_emerald_green">Emerald</string>
+    <string name="palette_teal_wave">Teal Wave</string>
+    <string name="palette_forest_green">Forest</string>
+    <string name="palette_spotify_green">Spotify</string>
+    <string name="palette_mint_fresh">Mint</string>
+    <string name="palette_olive_garden">Olive</string>
+    <string name="palette_sage_green">Sage</string>
+    <string name="palette_sunset_orange">Sunset</string>
+    <string name="palette_golden_hour">Golden</string>
+    <string name="palette_warm_amber">Amber</string>
+    <string name="palette_tangerine_blast">Tangerine</string>
+    <string name="palette_peach">Peach</string>
+    <string name="palette_mango">Mango</string>
+    <string name="palette_royal_purple">Royal Purple</string>
+    <string name="palette_lavender_dream">Lavender</string>
+    <string name="palette_grape_purple">Grape</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_amethyst">Amethyst</string>
+    <string name="palette_ultra_violet">Ultra Violet</string>
+    <string name="palette_cherry_blossom">Sakura</string>
+    <string name="palette_rose_quartz">Rose Quartz</string>
+    <string name="palette_magenta_pop">Magenta</string>
+    <string name="palette_hot_pink">Hot Pink</string>
+    <string name="palette_blush">Blush</string>
+    <string name="palette_coral">Coral</string>
+    <string name="palette_bubblegum">Bubblegum</string>
+    <string name="palette_crimson_red">Crimson</string>
+    <string name="palette_youtube_red">YouTube</string>
+    <string name="palette_wine_red">Wine</string>
+    <string name="palette_ruby_red">Ruby</string>
+    <string name="palette_scarlet">Scarlet</string>
+    <string name="palette_charcoal">Charcoal</string>
+    <string name="palette_silver">Silver</string>
+    <string name="palette_slate">Slate</string>
+    <string name="palette_graphite">Graphite</string>
+    <string name="palette_terracotta">Terracotta</string>
+    <string name="palette_coffee">Coffee</string>
+    <string name="palette_mocha">Mocha</string>
+    <string name="palette_sand">Sand</string>
+    <string name="palette_clay">Clay</string>
+    <string name="palette_pastel_pink">Pastel Pink</string>
+    <string name="palette_pastel_blue">Pastel Blue</string>
+    <string name="palette_pastel_green">Pastel Green</string>
+    <string name="palette_pastel_yellow">Pastel Yellow</string>
+    <string name="palette_pastel_purple">Pastel Purple</string>
+    <string name="palette_neon_green">Neon Green</string>
+    <string name="palette_neon_pink">Neon Pink</string>
+    <string name="palette_neon_blue">Neon Blue</string>
+    <string name="palette_neon_orange">Neon Orange</string>
+    <string name="palette_cyberpunk">Cyberpunk</string>
+    <string name="palette_synthwave">Synthwave</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_forest">Deep Forest</string>
+    <string name="palette_autumn">Autumn</string>
+    <string name="palette_winter">Winter</string>
+    <string name="palette_spring">Spring</string>
+    <string name="palette_summer">Summer</string>
+    <string name="palette_twilight">Twilight</string>
+    <string name="palette_aurora">Aurora</string>
+    <string name="palette_candy">Candy</string>
+    <string name="palette_rainbow">Rainbow</string>
+
+    <!-- A list's rows - see SonaListRow -->
+    <string name="list_row_more_options">More options</string>
+    <string name="list_row_reorder">Reorder</string>
+    <string name="list_row_pinned">Pinned</string>
+    <string name="list_row_watched">Watched</string>
+    <string name="options_channel_details">Go to channel</string>
+    <string name="stepper_increase">Increase</string>
+    <string name="stepper_decrease">Decrease</string>
+
+    <!-- A settings row's download, and a recent search - see SettingsItems -->
+    <string name="settings_download">Download</string>
+    <string name="settings_download_retry">Try again</string>
+    <string name="settings_download_stop">Stop downloading</string>
+    <string name="settings_download_remove">Remove</string>
+    <string name="settings_recent_search_forget">Forget</string>
+
+    <!-- Every list's sort sheet - see SonaSortSheet -->
+    <string name="sort_action">Sort</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_direction">Direction</string>
+    <string name="sort_new_tracks">New items</string>
+    <string name="sort_apply_to">Apply to</string>
+    <string name="sort_custom">Custom</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_year">Year</string>
+    <string name="sort_duration">Duration</string>
+    <string name="sort_track_number">Track number</string>
+    <string name="sort_track_count">Track count</string>
+    <string name="sort_album_count">Album count</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_date_added">Date added</string>
+    <string name="sort_play_count">Play count</string>
+    <string name="sort_top">Top</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="sort_new_tracks_bottom">At the bottom</string>
+    <string name="sort_new_tracks_top">At the top</string>
+
+    <!-- A section's heading -->
+    <string name="section_collapse">Collapse section</string>
+    <string name="section_expand">Expand section</string>
+
+    <!-- The connection banner -->
+    <string name="network_offline">No internet connection</string>
+    <string name="network_back_online">Back online</string>
+
+    <!-- Every player's controls - see PlayerTransport and PlayerTimes -->
+    <string name="player_control_previous">Previous</string>
+    <string name="player_control_next">Next</string>
+    <string name="player_control_show_duration">Show the whole length</string>
+    <string name="player_control_show_remaining">Show the time left</string>
+    <!-- The app's own lists - see BuiltInLists -->
+    <string name="built_in_favorites">Favorites</string>
+    <string name="built_in_recently_played">Recently played</string>
+    <string name="built_in_recently_played_short">Recent</string>
+    <string name="built_in_most_played">Your top</string>
+
+    <!-- Actions every module labels its buttons with - see CLAUDE.md, Words -->
+    <string name="action_delete">Delete</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_done">Done</string>
+    <string name="action_translate">Translate</string>
+    <string name="action_add_language">Add a language</string>
+    <string name="translate_into">Translate into</string>
+    <string name="translate_translating">Translating into %1$s…</string>
+    <string name="translate_failed">Couldn\'t translate. Check your connection and try again.</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_share">Share</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_add">Add</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_open">Open</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_undo">Undo</string>
+    <string name="player_removed_song_from_queue">Removed \"%s\" from queue</string>
+    <string name="action_copy">Copy</string>
+    <string name="tip_got_it">Got it</string>
+    <string name="tip_quick_play_hold">Hold to choose what plays</string>
+    <string name="tip_library_tab_hold">Hold a tab to open the library on it</string>
+    <string name="tip_mini_player_swipe">Swipe to skip</string>
+    <string name="listening_stats_title">Listening stats</string>
+    <string name="pause_listen_history_title">Pause listening history</string>
+    <string name="clear_listen_history_title">Clear listening history</string>
+    <string name="clear_listen_history_confirm">Every play and stat is erased. This can\'t be undone.</string>
+    <string name="clear_listen_history_done">Listening history cleared</string>
+    <string name="clear_listen_history_failed">Could not clear the listening history</string>
+    <string name="dialog_cannot_undo">This can\'t be undone.</string>
+    <plurals name="dialog_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="dialog_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="dialog_quoted">“%1$s”</string>
+    <string name="dialog_and">%1$s and %2$s</string>
+</resources>

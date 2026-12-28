@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">SpotiOffline</string>
+    <string name="grant_access">Allow access to your music</string>
+    <string name="grant_access_body">SpotiOffline plays the music stored on this device. It needs permission to read your audio files.</string>
+    <string name="grant">Allow</string>
+    <string name="no_tracks">No music found on this device yet.</string>
+    <string name="scanning">Scanning your library…</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="rescan">Rescan</string>
+</resources>
