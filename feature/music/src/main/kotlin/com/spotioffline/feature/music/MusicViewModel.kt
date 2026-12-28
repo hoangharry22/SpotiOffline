@@ -1,6 +1,7 @@
 package com.spotioffline.feature.music
 
 import androidx.lifecycle.ViewModel
+import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.spotioffline.core.data.LibraryRepository
 import com.spotioffline.core.model.PlaybackParent
@@ -38,6 +39,7 @@ class MusicViewModel @Inject constructor(
     val playback: PlaybackController,
     val scanner: MediaScanner,
     private val lyricsReader: LyricsReader,
+    @dagger.hilt.android.qualifiers.ApplicationContext context: Context,
 ) : ViewModel() {
 
     /** The playing song's lyrics, read from the device when the song changes. */
@@ -54,9 +56,32 @@ class MusicViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
 
-    /** The Library's chosen tab and layout, kept while the Library is off screen. */
+    /** The Library's chosen tab, kept while the Library is off screen. */
     val libraryFilter = androidx.compose.runtime.mutableStateOf(com.spotioffline.feature.music.library.LibraryFilter.Playlists)
-    val libraryGrid = androidx.compose.runtime.mutableStateOf(false)
+
+    private val prefs = context.getSharedPreferences("library_ui", Context.MODE_PRIVATE)
+
+    /** Whether the Library shows a grid; remembered across launches. */
+    val libraryGrid = object : androidx.compose.runtime.MutableState<Boolean> {
+        private val state = androidx.compose.runtime.mutableStateOf(prefs.getBoolean("grid", false))
+        override var value: Boolean
+            get() = state.value
+            set(v) { state.value = v; prefs.edit().putBoolean("grid", v).apply() }
+        override fun component1() = value
+        override fun component2(): (Boolean) -> Unit = { value = it }
+    }
+
+    /** Where each Library list was scrolled to - by tab and layout - so coming back lands on the same spot. */
+    private val libraryScroll = mutableMapOf<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
+    fun libraryScrollState(key: String) = libraryScroll.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+
+    /**
+     * Each opened collection's songs, kept for a while after its screen closes: going back into it is instant,
+     * and the screen never waits on the database during its opening animation more than once.
+     */
+    private val collectionTracks = mutableMapOf<Any, StateFlow<LibraryContent<Track>>>()
+    fun collectionTracks(key: Any, load: () -> kotlinx.coroutines.flow.Flow<LibraryContent<Track>>): StateFlow<LibraryContent<Track>> =
+        collectionTracks.getOrPut(key) { load().stateIn(viewModelScope, SharingStarted.WhileSubscribed(300_000), LibraryContent.Loading) }
 
     /**
      * The player's state without the playhead, which moves twice a second while playing: what every screen but

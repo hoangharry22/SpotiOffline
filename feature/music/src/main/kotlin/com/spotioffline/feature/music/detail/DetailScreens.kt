@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.map
 
 @Composable
 fun AlbumScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
-    val album by remember(id) { vm.library.album(id) }.collectAsStateWithLifecycle(null)
-    val tracks by remember(id) { vm.library.albumTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val album by remember(id) { vm.library.album(id) }.collectAsStateWithLifecycle(vm.library.albums.value.itemsOrNull?.firstOrNull { it.id == id })
+    val tracks by remember(id) { vm.collectionTracks("album$id") { vm.library.albumTracks(id) } }.collectAsStateWithLifecycle()
     val a = album
     val list = tracks.itemsOrNull
     CollectionScreen(
@@ -48,8 +48,8 @@ fun AlbumScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Paddi
 
 @Composable
 fun ArtistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, onOpen: (Route) -> Unit, padding: PaddingValues) {
-    val artist by remember(id) { vm.library.artist(id) }.collectAsStateWithLifecycle(null)
-    val tracks by remember(id) { vm.library.artistTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val artist by remember(id) { vm.library.artist(id) }.collectAsStateWithLifecycle(vm.library.listedArtists.value.itemsOrNull?.firstOrNull { it.id == id })
+    val tracks by remember(id) { vm.collectionTracks("artist$id") { vm.library.artistTracks(id) } }.collectAsStateWithLifecycle()
     val albums by remember(id) {
         vm.library.albums.map { content -> content.itemsOrNull?.filter { id in it.artistIds }?.sortedByDescending { it.year ?: 0 }.orEmpty() }
     }.collectAsStateWithLifecycle(emptyList())
@@ -83,7 +83,7 @@ fun ArtistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, onOpen: (Rout
 fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
     val playlists by vm.library.playlists.collectAsStateWithLifecycle()
     val playlist = playlists.itemsOrNull?.firstOrNull { it.id == id }
-    val tracks by remember(id) { vm.library.playlistTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val tracks by remember(id) { vm.collectionTracks("playlist$id") { vm.library.playlistTracks(id) } }.collectAsStateWithLifecycle()
     val list = tracks.itemsOrNull
     // Deleted while open: leave the screen.
     LaunchedEffect(playlists, playlist) { if (playlists is LibraryContent.Ready && playlist == null) onBack() }
@@ -111,8 +111,8 @@ fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Pa
 
 @Composable
 fun GenreScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
-    val genre by remember(id) { vm.library.genre(id) }.collectAsStateWithLifecycle(null)
-    val tracks by remember(id) { vm.library.genreTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val genre by remember(id) { vm.library.genre(id) }.collectAsStateWithLifecycle(vm.library.genres.value.itemsOrNull?.firstOrNull { it.id == id })
+    val tracks by remember(id) { vm.collectionTracks("genre$id") { vm.library.genreTracks(id) } }.collectAsStateWithLifecycle()
     val list = tracks.itemsOrNull
     CollectionScreen(
         vm = vm,
@@ -128,7 +128,7 @@ fun GenreScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Paddi
 
 @Composable
 fun FolderScreen(vm: MusicViewModel, path: String, onBack: () -> Unit, padding: PaddingValues) {
-    val tracks by remember(path) { vm.library.folderTracks(path, isVideo = false) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val tracks by remember(path) { vm.collectionTracks("folder$path") { vm.library.folderTracks(path, isVideo = false) } }.collectAsStateWithLifecycle()
     val list = tracks.itemsOrNull
     CollectionScreen(
         vm = vm,

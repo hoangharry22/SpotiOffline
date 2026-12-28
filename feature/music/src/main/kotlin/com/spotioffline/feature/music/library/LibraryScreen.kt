@@ -90,7 +90,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
 
         if (filter == LibraryFilter.Songs) {
             val tracks = vm.library.tracks.collectAsStateWithLifecycle().value.itemsOrNull
-            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = padding) {
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = vm.libraryScrollState("songs"), contentPadding = padding) {
                 if (tracks == null) {
                     items(8) { TrackRowPlaceholder() }
                 } else {
@@ -108,6 +108,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             LazyVerticalGrid(
                 GridCells.Adaptive(150.dp),
                 Modifier.fillMaxSize(),
+                state = vm.libraryScrollState("${filter.name}-grid"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -117,7 +118,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 }
             }
         } else {
-            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = padding) {
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = vm.libraryScrollState("${filter.name}-list"), contentPadding = padding) {
                 if (entries == null) {
                     items(8) { TrackRowPlaceholder() }
                 } else {
