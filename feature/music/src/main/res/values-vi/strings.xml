@@ -140,4 +140,5 @@
     <plurals name="sleep_minutes">
         <item quantity="other">%d phút</item>
     </plurals>
+    <string name="back_to_top">Lên đầu trang</string>
 </resources>

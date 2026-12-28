@@ -2,6 +2,7 @@ package com.spotioffline.core.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,9 +41,10 @@ fun <T> FilterChipRow(
     onSelect: (T?) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     Row(
-        modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
+        modifier.horizontalScroll(scrollState).padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->

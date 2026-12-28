@@ -71,6 +71,9 @@ class MusicViewModel @Inject constructor(
         override fun component2(): (Boolean) -> Unit = { value = it }
     }
 
+    /** How far the Library's row of tabs is scrolled sideways. */
+    val libraryChipScroll = androidx.compose.foundation.ScrollState(0)
+
     /** Where each Library list was scrolled to - by tab and layout - so coming back lands on the same spot. */
     private val libraryScroll = mutableMapOf<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
     fun libraryScrollState(key: String) = libraryScroll.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }

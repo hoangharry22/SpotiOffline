@@ -3,6 +3,20 @@ package com.spotioffline.feature.music.detail
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,6 +86,16 @@ fun CollectionScreen(
             if (listState.firstVisibleItemIndex > 0) 1f else (listState.firstVisibleItemScrollOffset / headerHeightPx).coerceIn(0f, 1f)
         }
     }
+    val scope = rememberCoroutineScope()
+    // Whether the list is moving towards its top: compares each scroll position with the one before.
+    var scrollingUp by remember { mutableStateOf(false) }
+    LaunchedEffect(listState) {
+        var last = 0 to 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { now ->
+            if (now != last) scrollingUp = now.first < last.first || (now.first == last.first && now.second < last.second)
+            last = now
+        }
+    }
     val isPlayingThis = state.isPlaying && parent != null && state.parent == parent
 
     Box(Modifier.fillMaxSize()) {
@@ -119,12 +143,34 @@ fun CollectionScreen(
         val tint = rememberCoverColor(coverModel)
         AnimatedVisibility(collapse > 0.85f, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxWidth().background(tint).statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // As tall as the back button and its margin, so the title sits level with the arrow.
+                Row(Modifier.fillMaxWidth().height(56.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(56.dp))
                     Text(title, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         SpotiIconButton(SpotiIcons.Back, stringResource(R.string.back), onBack, modifier = Modifier.statusBarsPadding().padding(4.dp))
+
+        // "Back to top": offered while scrolling up through the songs, as Spotify does.
+        AnimatedVisibility(
+            scrollingUp && listState.firstVisibleItemIndex > 1,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp),
+        ) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(SpotiTheme.colors.textPrimary)
+                    .clickable { scope.launch { listState.animateScrollToItem(0) } }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(SpotiIcons.ArrowUp, null, Modifier.size(18.dp), tint = SpotiTheme.colors.background)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.back_to_top), style = SpotiTheme.type.label, color = SpotiTheme.colors.background)
+            }
+        }
     }
 }

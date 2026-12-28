@@ -86,6 +86,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             label = { stringResource(it.label) },
             onSelect = { it?.let { selected -> filter = selected } },
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            scrollState = vm.libraryChipScroll,
         )
 
         if (filter == LibraryFilter.Songs) {
