@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grant_access">Cho phép truy cập nhạc của bạn</string>
+    <string name="grant_access_body">SpotiOffline phát nhạc lưu trên thiết bị này. Ứng dụng cần quyền đọc các tệp âm thanh của bạn.</string>
+    <string name="grant">Cho phép</string>
+    <string name="no_tracks">Chưa tìm thấy bài hát nào trên thiết bị.</string>
+    <string name="scanning">Đang quét thư viện…</string>
+    <string name="play">Phát</string>
+    <string name="pause">Tạm dừng</string>
+    <string name="next">Bài tiếp</string>
+    <string name="previous">Bài trước</string>
+    <string name="rescan">Quét lại</string>
+    <string name="tab_home">Trang chủ</string>
+    <string name="tab_search">Tìm kiếm</string>
+    <string name="tab_library">Thư viện</string>
+</resources>

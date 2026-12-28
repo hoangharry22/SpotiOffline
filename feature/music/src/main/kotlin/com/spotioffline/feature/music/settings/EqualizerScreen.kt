@@ -47,7 +47,7 @@ fun EqualizerScreen(onBack: () -> Unit, padding: PaddingValues, settings: Settin
             return@LazyColumn
         }
 
-        val presets = listOf(Preset(null, flat)) + caps.presetNames.mapIndexed { i, name -> Preset(i, name) }.filterNot { it.name.equals(flat, ignoreCase = true) }
+        val presets = listOf(Preset(null, flat)) + caps.presetNames.mapIndexed { i, name -> Preset(i, name) }.filterNot { it.name.equals(flat, ignoreCase = true) || it.name.equals("Flat", ignoreCase = true) }
         val selected = when (val s = choices.selection) {
             EqualizerSelection.Flat -> presets.first()
             is EqualizerSelection.SystemPreset -> presets.firstOrNull { it.index == s.index }

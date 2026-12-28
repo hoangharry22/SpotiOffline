@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+import java.util.Properties
+
+/** Release signing, read from keystore.properties (never committed). Without it, release builds use the debug key. */
+val keystoreProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
+}
+
 android {
     namespace = "com.spotioffline.app"
     compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -17,6 +24,27 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    // One APK per CPU type keeps the native tag library to the one the phone needs; a universal APK too.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -24,6 +52,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -38,7 +67,11 @@ android {
 
     packaging {
         resources {
-            excludes += setOf("META-INF/*.md", "META-INF/*.kotlin_module", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+            excludes += setOf("META-INF/*.md", "META-INF/*.kotlin_module", "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                // Kuromoji's dictionary is downloaded when wanted (see JapaneseDictionary), never shipped.
+                "com/atilika/kuromoji/ipadic/*.bin",
+                "com/atilika/kuromoji/ipadic/*.bi",
+            )
         }
     }
 }

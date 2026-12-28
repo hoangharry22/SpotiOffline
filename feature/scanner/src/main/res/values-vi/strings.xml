@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_notification_title">Đang quét lại thư viện</string>
+    <string name="scan_step_reading_media_store">Đang đọc nhạc của bạn…</string>
+    <string name="scan_step_searching_storage">Đang tìm tệp mới trong bộ nhớ…</string>
+    <string name="scan_step_reading_tags">Đang đọc tệp mới · %1$d / %2$d</string>
+    <string name="scan_step_saving">Đang lưu thư viện…</string>
+    <string name="scan_done">Đã quét lại thư viện</string>
+    <string name="scan_failed">Không quét lại được thư viện</string>
+</resources>

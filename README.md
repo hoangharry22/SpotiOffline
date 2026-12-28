@@ -33,3 +33,24 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | `feature:scanner` | Sona | MediaStore scan and change observer |
 | `feature:playback` | Sona (audio only) | Media3 playback service, queue, sleep timer, crossfade, equalizer |
 | `app` | New | Application shell |
+
+## Release build
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+R8 shrinks the app and one APK is made per CPU type in `app/build/outputs/apk/release/`
+(about 4 MB for `arm64-v8a`, 7.5 MB universal).
+
+To sign with your own key, create `keystore.properties` in the project root (it is git-ignored):
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without it, release builds are signed with the debug key, which is fine for your own phone but not for
+publishing.

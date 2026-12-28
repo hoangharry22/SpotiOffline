@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_action_add_favorite">Thêm vào Bài hát đã thích</string>
+    <string name="playback_action_remove_favorite">Xoá khỏi Bài hát đã thích</string>
+    <string name="playback_action_shuffle_on">Bật trộn bài</string>
+    <string name="playback_action_shuffle_off">Tắt trộn bài</string>
+    <string name="playback_action_repeat_off">Tắt lặp lại</string>
+    <string name="playback_action_repeat_one">Lặp lại bài này</string>
+    <string name="playback_action_repeat_all">Lặp lại hàng đợi</string>
+    <string name="playback_action_repeat_one_stop">Dừng sau bài này</string>
+    <string name="widget_description">Bài đang phát, kèm nút phát và chuyển bài</string>
+    <string name="widget_nothing_playing">Chưa phát bài nào</string>
+    <string name="widget_tap_to_open">Chạm để mở SpotiOffline</string>
+    <string name="widget_previous">Bài trước</string>
+    <string name="widget_play_pause">Phát hoặc tạm dừng</string>
+    <string name="widget_next">Bài tiếp</string>
+</resources>

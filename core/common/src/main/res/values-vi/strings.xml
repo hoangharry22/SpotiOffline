@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_playback">Phát nhạc</string>
+    <string name="notification_channel_playback_description">Bài đang phát và các nút điều khiển</string>
+    <string name="notification_channel_library_scan">Quét thư viện</string>
+    <string name="notification_channel_library_scan_description">Tiến trình quét lại thư viện</string>
+</resources>
