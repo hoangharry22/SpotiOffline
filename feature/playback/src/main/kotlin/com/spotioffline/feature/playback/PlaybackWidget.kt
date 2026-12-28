@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
+import androidx.palette.graphics.Palette
 import android.view.KeyEvent
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
@@ -30,7 +33,26 @@ class PlaybackWidgetProvider : AppWidgetProvider() {
 }
 
 /** What the widget shows. */
-internal data class WidgetContent(val title: String?, val artist: String?, val isPlaying: Boolean, val cover: Bitmap?)
+internal data class WidgetContent(
+    val title: String?,
+    val artist: String?,
+    val isPlaying: Boolean,
+    val cover: Bitmap?,
+    val background: Int = DEFAULT_BACKGROUND,
+)
+
+/** The mini player's colour when a cover gives none. */
+private val DEFAULT_BACKGROUND = ColorUtils.blendARGB(0xFF535353.toInt(), Color.BLACK, 0.25f)
+
+/**
+ * The cover's colour as the in-app mini player shows it: its vibrant (or dominant) colour pulled 35% toward
+ * black, then a further 25%, so white text stays readable.
+ */
+internal fun widgetBackgroundOf(bitmap: Bitmap): Int {
+    val palette = Palette.from(bitmap).maximumColorCount(16).generate()
+    val swatch = palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch ?: return DEFAULT_BACKGROUND
+    return ColorUtils.blendARGB(ColorUtils.blendARGB(swatch.rgb, Color.BLACK, 0.35f), Color.BLACK, 0.25f)
+}
 
 internal object PlaybackWidgets {
     /** Kept so a widget added while music plays starts with the song rather than blank. */
@@ -43,6 +65,7 @@ internal object PlaybackWidgets {
         val ids = manager.getAppWidgetIds(ComponentName(context, PlaybackWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val views = RemoteViews(context.packageName, R.layout.widget_playback).apply {
+            setInt(R.id.widget_background, "setColorFilter", content.background)
             setTextViewText(R.id.widget_title, content.title ?: context.getString(R.string.widget_nothing_playing))
             setTextViewText(R.id.widget_artist, content.artist ?: context.getString(R.string.widget_tap_to_open))
             if (content.cover != null) setImageViewBitmap(R.id.widget_cover, content.cover)
@@ -75,6 +98,7 @@ internal class PlaybackWidgetUpdater(private val context: Context, private val s
     private val player get() = session.player
     private var coverFor: Any? = null
     private var cover: Bitmap? = null
+    private var background: Int = DEFAULT_BACKGROUND
 
     fun attach() {
         player.addListener(this)
@@ -95,17 +119,19 @@ internal class PlaybackWidgetUpdater(private val context: Context, private val s
         val key = metadata.artworkUri ?: metadata.artworkData?.contentHashCode()
         fun draw() = PlaybackWidgets.draw(
             context,
-            WidgetContent(metadata.title?.toString(), metadata.artist?.toString(), player.isPlaying, cover),
+            WidgetContent(metadata.title?.toString(), metadata.artist?.toString(), player.isPlaying, cover, background),
         )
         if (key == coverFor) return draw()
         coverFor = key
         cover = null
+        background = DEFAULT_BACKGROUND
         draw()
         val future = session.bitmapLoader.loadBitmapFromMetadata(metadata) ?: return
         Futures.addCallback(future, object : FutureCallback<Bitmap> {
             override fun onSuccess(result: Bitmap) {
                 if (coverFor != key) return
                 cover = scaled(result)
+                background = widgetBackgroundOf(cover!!)
                 draw()
             }
             override fun onFailure(t: Throwable) = Unit
