@@ -67,7 +67,9 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         entries = entries.toMutableList().apply { add(t, removeAt(f)) }
     }
 
-    Box(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
+        // The player shrunk to a bar on top; tapping it goes back to the full player.
+        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp))
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             item(key = "top") {
                 Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {

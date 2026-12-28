@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,10 +66,27 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
     var seekingTo by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
     val swipe = remember { Animatable(0f) }
+    // How far the player is pulled down; let go past a quarter of the screen and it shrinks to the mini player.
+    val pull = remember { Animatable(0f) }
+    var sleepOptionsOpen by remember { mutableStateOf(false) }
 
     Column(
         Modifier
             .fillMaxSize()
+            .graphicsLayer { translationY = pull.value }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { change, dy ->
+                        change.consume()
+                        scope.launch { pull.snapTo((pull.value + dy).coerceAtLeast(0f)) }
+                    },
+                    onDragEnd = {
+                        if (pull.value > size.height / 4f) onClose()
+                        else scope.launch { pull.animateTo(0f) }
+                    },
+                    onDragCancel = { scope.launch { pull.animateTo(0f) } },
+                )
+            }
             .background(Brush.verticalGradient(0f to tint, 0.75f to Color(0xFF121212)))
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -88,9 +106,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             }
             val actions = LocalMusicActions.current
             SpotiIconButton(SpotiIcons.More, stringResource(R.string.more_options), { actions.openTrackOptions(track) })
-            SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), {
-                if (sleep.isActive) vm.playback.clearSleepTimer() else vm.playback.startSleepTimerAtEndOfTrack()
-            }, active = sleep.isActive)
+            SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), { sleepOptionsOpen = true }, active = sleep.isActive)
         }
 
         Spacer(Modifier.weight(1f))
@@ -178,5 +194,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
         }
     }
+
+    if (sleepOptionsOpen) SleepTimerSheet(vm, track.coverArtUri, sleep) { sleepOptionsOpen = false }
 }
 

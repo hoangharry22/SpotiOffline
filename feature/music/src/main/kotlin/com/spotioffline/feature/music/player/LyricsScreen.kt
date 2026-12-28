@@ -63,14 +63,8 @@ fun LyricsScreen(vm: MusicViewModel, track: Track, onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(tint).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SpotiIconButton(SpotiIcons.ChevronDown, stringResource(R.string.close), onClose)
-            Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(track.title, style = SpotiTheme.type.itemTitle, color = Color.White, maxLines = 1)
-                Text(track.artist, style = SpotiTheme.type.caption, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
-            }
-            Spacer(Modifier.width(48.dp))
-        }
+        // The player shrunk to a bar on top; tapping it goes back to the full player.
+        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
         when (val state = lyrics) {
             is LyricsState.Loading -> Unit
             is LyricsState.None -> Message(stringResource(R.string.lyrics_none))

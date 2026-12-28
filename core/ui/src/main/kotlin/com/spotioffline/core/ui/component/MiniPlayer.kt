@@ -25,7 +25,7 @@ import com.spotioffline.core.ui.icon.SpotiIcons
 import com.spotioffline.core.ui.theme.SpotiTheme
 
 /**
- * The floating bar above the bottom navigation: cover, title and artist, favourite and play/pause,
+ * The floating bar above the bottom navigation: cover, title and artist, then previous, play/pause and next,
  * tinted from the cover, with a thin progress line along its bottom edge.
  */
 @Composable
@@ -38,9 +38,11 @@ fun MiniPlayer(
     onClick: () -> Unit,
     onPlayPause: () -> Unit,
     modifier: Modifier = Modifier,
-    isFavorite: Boolean = false,
-    onToggleFavorite: (() -> Unit)? = null,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
     playLabel: String? = null,
+    previousLabel: String? = null,
+    nextLabel: String? = null,
 ) {
     val tint = lerp(rememberCoverColor(coverModel), Color.Black, 0.25f)
     Box(
@@ -58,15 +60,9 @@ fun MiniPlayer(
                 Text(title, style = SpotiTheme.type.label.copy(fontSize = SpotiTheme.type.body.fontSize), color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(artist, style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (onToggleFavorite != null) {
-                SpotiIconButton(
-                    if (isFavorite) SpotiIcons.Heart else SpotiIcons.HeartOutline,
-                    null,
-                    onToggleFavorite,
-                    tint = if (isFavorite) SpotiTheme.colors.accent else SpotiTheme.colors.textPrimary,
-                )
-            }
+            if (onPrevious != null) SpotiIconButton(SpotiIcons.SkipPrevious, previousLabel, onPrevious, size = 24.dp)
             SpotiIconButton(if (isPlaying) SpotiIcons.Pause else SpotiIcons.Play, playLabel, onPlayPause, size = 28.dp)
+            if (onNext != null) SpotiIconButton(SpotiIcons.SkipNext, nextLabel, onNext, size = 24.dp)
         }
         // Progress line, inset to the rounded corners.
         Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp).fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.25f)))

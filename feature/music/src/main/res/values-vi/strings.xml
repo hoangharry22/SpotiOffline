@@ -130,4 +130,14 @@
     <string name="settings_language">Ngôn ngữ</string>
     <string name="language_system">Theo hệ thống</string>
     <string name="queue_played">Đã phát</string>
+    <string name="sleep_end_of_track">Hết bài này</string>
+    <string name="sleep_turn_off">Tắt hẹn giờ</string>
+    <string name="sleep_status_off">Đang tắt</string>
+    <string name="sleep_status_end_of_track">Tạm dừng khi hết bài này</string>
+    <plurals name="sleep_status_minutes">
+        <item quantity="other">Tạm dừng sau %d phút</item>
+    </plurals>
+    <plurals name="sleep_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
 </resources>

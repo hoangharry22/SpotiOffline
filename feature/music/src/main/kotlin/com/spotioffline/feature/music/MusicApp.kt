@@ -51,6 +51,7 @@ import com.spotioffline.feature.music.library.LibraryScreen
 import com.spotioffline.feature.music.navigation.Route
 import com.spotioffline.feature.music.navigation.Tab
 import com.spotioffline.feature.music.player.LyricsScreen
+import com.spotioffline.feature.music.player.PlayerBar
 import com.spotioffline.feature.music.player.NowPlayingScreen
 import com.spotioffline.feature.music.player.QueueScreen
 import com.spotioffline.feature.music.search.SearchScreen
@@ -117,18 +118,7 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
 
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (current != null) {
-                MiniPlayer(
-                    title = current.title,
-                    artist = current.artist,
-                    coverModel = current.coverArtUri,
-                    isPlaying = state.isPlaying,
-                    progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
-                    onClick = { playerOpen = true },
-                    onPlayPause = { vm.playback.togglePlayPause() },
-                    isFavorite = current.id in favorites,
-                    onToggleFavorite = { vm.toggleFavorite(current.id) },
-                    playLabel = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
-                )
+                PlayerBar(vm, onClick = { playerOpen = true })
             }
             BottomNav(
                 items = listOf(

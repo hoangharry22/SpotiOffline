@@ -117,7 +117,7 @@ fun ComponentGallery(samples: List<GallerySample>, modifier: Modifier = Modifier
         items(3) { TrackRowPlaceholder() }
         item { SectionHeader("Mini player") }
         item {
-            MiniPlayer(items[2].title, items[2].subtitle, items[2].cover, playing, 0.4f, {}, { playing = !playing }, isFavorite = true, onToggleFavorite = {})
+            MiniPlayer(items[2].title, items[2].subtitle, items[2].cover, playing, 0.4f, {}, { playing = !playing }, onPrevious = {}, onNext = {})
             Spacer(Modifier.height(16.dp))
             Text("Typography: display", style = SpotiTheme.type.display, color = SpotiTheme.colors.textPrimary, modifier = Modifier.padding(horizontal = 16.dp))
         }

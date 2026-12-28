@@ -138,4 +138,16 @@
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
     <string name="queue_played">Played</string>
+    <string name="sleep_end_of_track">End of this song</string>
+    <string name="sleep_turn_off">Turn off timer</string>
+    <string name="sleep_status_off">Off</string>
+    <string name="sleep_status_end_of_track">Pauses when this song ends</string>
+    <plurals name="sleep_status_minutes">
+        <item quantity="one">Pauses in %d minute</item>
+        <item quantity="other">Pauses in %d minutes</item>
+    </plurals>
+    <plurals name="sleep_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
 </resources>
