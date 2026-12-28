@@ -68,8 +68,9 @@ internal object PlaybackWidgets {
             setInt(R.id.widget_background, "setColorFilter", content.background)
             setTextViewText(R.id.widget_title, content.title ?: context.getString(R.string.widget_nothing_playing))
             setTextViewText(R.id.widget_artist, content.artist ?: context.getString(R.string.widget_tap_to_open))
-            if (content.cover != null) setImageViewBitmap(R.id.widget_cover, content.cover)
-            else setImageViewResource(R.id.widget_cover, R.drawable.widget_music)
+            // The cover fills the widget's height and stays square, so the gap round it is even on all sides.
+            if (content.cover != null) setImageViewBitmap(R.id.widget_cover, squared(content.cover))
+            else setImageViewResource(R.id.widget_cover, R.drawable.widget_cover_placeholder)
             setImageViewResource(R.id.widget_play_pause, if (content.isPlaying) R.drawable.widget_pause else R.drawable.widget_play)
             setOnClickPendingIntent(R.id.widget_previous, mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS))
             setOnClickPendingIntent(R.id.widget_play_pause, mediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
@@ -82,6 +83,13 @@ internal object PlaybackWidgets {
             }
         }
         manager.updateAppWidget(ids, views)
+    }
+
+    /** Covers are centre-cropped to a square, since the view sizes itself from the picture's shape. */
+    private fun squared(bitmap: Bitmap): Bitmap {
+        if (bitmap.width == bitmap.height) return bitmap
+        val side = minOf(bitmap.width, bitmap.height)
+        return Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
     }
 
     private fun mediaKey(context: Context, keyCode: Int): PendingIntent {

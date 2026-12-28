@@ -17,6 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import com.spotioffline.core.ui.component.SpotiIconButton
 import com.spotioffline.core.ui.icon.SpotiIcons
 import androidx.compose.ui.res.stringResource
@@ -70,6 +73,11 @@ fun HomeScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValu
                 Modifier.statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Image(
+                    painterResource(com.spotioffline.core.ui.R.drawable.app_logo),
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp).size(32.dp),
+                )
                 Text(
                     stringResource(greeting()),
                     style = SpotiTheme.type.headline,

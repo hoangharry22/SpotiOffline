@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A square placeholder: the music note inset in a 56dp box, so the cover view stays square without a cover. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_music"
+    android:inset="16dp" />
