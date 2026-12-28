@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.core.ui.theme.tileColorFor
 
-/** An album, playlist or mix in a horizontal shelf: square cover over a title and subtitle. */
+/** An album, playlist or mix: square cover over a title and subtitle. A null [width] fills a grid cell. */
 @Composable
 fun MediaCard(
     title: String,
@@ -33,10 +33,10 @@ fun MediaCard(
     coverModel: Any?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp = 140.dp,
+    width: Dp? = 140.dp,
     circular: Boolean = false,
 ) {
-    Column(modifier.width(width).pressScale(onClick = onClick)) {
+    Column(modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()).pressScale(onClick = onClick)) {
         CoverImage(
             coverModel,
             Modifier.fillMaxWidth().aspectRatio(1f),

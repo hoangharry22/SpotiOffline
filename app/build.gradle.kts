@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":feature:scanner"))
     implementation(project(":feature:playback"))
+    implementation(project(":feature:music"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

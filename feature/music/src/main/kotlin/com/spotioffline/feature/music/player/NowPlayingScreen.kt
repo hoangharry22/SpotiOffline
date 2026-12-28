@@ -1,0 +1,178 @@
+package com.spotioffline.feature.music.player
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.spotioffline.core.model.RepeatMode
+import com.spotioffline.core.ui.color.rememberCoverColor
+import com.spotioffline.core.ui.component.CoverImage
+import com.spotioffline.core.ui.component.PlayButton
+import com.spotioffline.core.ui.component.SeekBar
+import com.spotioffline.core.ui.component.SpotiIconButton
+import com.spotioffline.core.ui.icon.SpotiIcons
+import com.spotioffline.core.ui.theme.SpotiTheme
+import com.spotioffline.feature.music.MusicViewModel
+import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.formatDuration
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** The full-screen player: cover-tinted gradient, swipeable cover, seek bar and every transport control. */
+@Composable
+fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () -> Unit) {
+    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
+    val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
+    val sleep by vm.playback.sleepTimer.collectAsStateWithLifecycle()
+    val track = state.currentTrackId?.let(tracksById::get) ?: return
+    val parent = state.parent
+    val parentName by remember(parent) { parent?.let(vm.library::collectionName) ?: flowOf(null) }.collectAsStateWithLifecycle(null)
+
+    val tint by animateColorAsState(rememberCoverColor(track.coverArtUri), label = "playerTint")
+    var seekingTo by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
+    val swipe = remember { Animatable(0f) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(0f to tint, 0.75f to Color(0xFF121212)))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SpotiIconButton(SpotiIcons.ChevronDown, stringResource(R.string.close), onClose)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(if (parent == null) R.string.now_playing else R.string.playing_from).uppercase(),
+                    style = SpotiTheme.type.label,
+                    color = SpotiTheme.colors.textSecondary,
+                )
+                parentName?.let {
+                    Text(it, style = SpotiTheme.type.label, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                }
+            }
+            SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), {
+                if (sleep.isActive) vm.playback.clearSleepTimer() else vm.playback.startSleepTimerAtEndOfTrack()
+            }, active = sleep.isActive)
+        }
+
+        Spacer(Modifier.weight(1f))
+        CoverImage(
+            track.coverArtUri,
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    translationX = swipe.value
+                    alpha = 1f - (abs(swipe.value) / 900f).coerceIn(0f, 0.6f)
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            val dx = swipe.value
+                            scope.launch {
+                                when {
+                                    dx < -200f -> vm.playback.skipToNext()
+                                    dx > 200f -> vm.playback.skipToPreviousTrack()
+                                }
+                                swipe.animateTo(0f)
+                            }
+                        },
+                        onHorizontalDrag = { _, amount -> scope.launch { swipe.snapTo(swipe.value + amount) } },
+                    )
+                },
+            cornerRadius = 8.dp,
+        )
+        Spacer(Modifier.weight(1f))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(track.title, style = SpotiTheme.type.headline, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val liked = track.id in favorites
+            SpotiIconButton(
+                if (liked) SpotiIcons.Heart else SpotiIcons.HeartOutline,
+                stringResource(R.string.like),
+                { vm.toggleFavorite(track.id) },
+                tint = if (liked) SpotiTheme.colors.accent else SpotiTheme.colors.textPrimary,
+            )
+        }
+
+        val duration = state.durationMs.coerceAtLeast(1L)
+        val position = seekingTo ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+        SeekBar(
+            fraction = position,
+            onSeeking = { seekingTo = it },
+            onSeek = {
+                vm.playback.seekTo((it * duration).toLong())
+                seekingTo = null
+            },
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration((position * duration).toLong()), style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary)
+            Spacer(Modifier.weight(1f))
+            Text(formatDuration(state.durationMs), style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary)
+        }
+
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            SpotiIconButton(SpotiIcons.Shuffle, stringResource(R.string.shuffle), { vm.playback.setShuffleEnabled(!state.shuffleEnabled) }, active = state.shuffleEnabled)
+            SpotiIconButton(SpotiIcons.SkipPrevious, stringResource(R.string.previous), { vm.playback.skipToPrevious() }, size = 36.dp)
+            PlayButton(
+                isPlaying = state.isPlaying,
+                onClick = { vm.playback.togglePlayPause() },
+                size = 68.dp,
+                container = Color.White,
+                content = Color.Black,
+                contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
+            )
+            SpotiIconButton(SpotiIcons.SkipNext, stringResource(R.string.next), { vm.playback.skipToNext() }, size = 36.dp)
+            SpotiIconButton(
+                if (state.repeatMode == RepeatMode.ONE) SpotiIcons.RepeatOne else SpotiIcons.Repeat,
+                stringResource(R.string.repeat),
+                { vm.playback.cycleRepeatMode() },
+                active = state.repeatMode != RepeatMode.OFF,
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            Spacer(Modifier.weight(1f))
+            SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
+        }
+    }
+}
+

@@ -1,0 +1,69 @@
+<resources>
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Your Library</string>
+
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="shelf_recently_played">Recently played</string>
+    <string name="shelf_most_played">Your top songs</string>
+    <string name="shelf_recently_added">Recently added albums</string>
+    <string name="shelf_artists">Your artists</string>
+    <string name="shelf_genres">Your genres</string>
+    <string name="empty_library">No music found on this device yet.</string>
+
+    <string name="search_hint">What do you want to listen to?</string>
+    <string name="browse_all">Browse all</string>
+    <string name="search_songs">Songs</string>
+    <string name="search_artists">Artists</string>
+    <string name="search_albums">Albums</string>
+    <string name="search_playlists">Playlists</string>
+    <string name="search_no_results">No results for \"%1$s\"</string>
+    <string name="clear">Clear</string>
+
+    <string name="filter_playlists">Playlists</string>
+    <string name="filter_albums">Albums</string>
+    <string name="filter_artists">Artists</string>
+    <string name="filter_songs">Songs</string>
+    <string name="filter_folders">Folders</string>
+    <string name="filter_genres">Genres</string>
+    <string name="toggle_layout">Change layout</string>
+    <string name="rescan">Rescan</string>
+
+    <string name="favorites">Liked Songs</string>
+    <string name="recently_played">Recently played</string>
+    <string name="most_played">Your top songs</string>
+    <string name="playlist">Playlist</string>
+    <string name="album">Album</string>
+    <string name="artist">Artist</string>
+    <string name="genre">Genre</string>
+    <string name="folder">Folder</string>
+    <string name="unknown_artist">Unknown artist</string>
+
+    <plurals name="songs_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+
+    <string name="back">Back</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="like">Like</string>
+    <string name="queue">Queue</string>
+    <string name="close">Close</string>
+    <string name="now_playing">Now playing</string>
+    <string name="playing_from">Playing from</string>
+    <string name="next_in_queue">Next in queue</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="albums_heading">Albums</string>
+    <string name="popular">Songs</string>
+</resources>

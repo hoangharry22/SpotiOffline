@@ -1,0 +1,145 @@
+package com.spotioffline.feature.music.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.spotioffline.core.data.LibraryContent
+import com.spotioffline.core.model.PlaybackParent
+import com.spotioffline.core.ui.component.MediaCard
+import com.spotioffline.core.ui.component.SectionHeader
+import com.spotioffline.feature.music.MusicViewModel
+import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.albumsCount
+import com.spotioffline.feature.music.common.itemsOrNull
+import com.spotioffline.feature.music.common.playlistTitle
+import com.spotioffline.feature.music.common.songsCount
+import com.spotioffline.feature.music.navigation.Route
+import kotlinx.coroutines.flow.map
+
+@Composable
+fun AlbumScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
+    val album by remember(id) { vm.library.album(id) }.collectAsStateWithLifecycle(null)
+    val tracks by remember(id) { vm.library.albumTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val a = album
+    val list = tracks.itemsOrNull
+    CollectionScreen(
+        vm = vm,
+        title = a?.title.orEmpty(),
+        subtitle = listOfNotNull(a?.artistName, a?.year?.toString(), list?.let { songsCount(it.size) }).joinToString(" • "),
+        coverModel = a?.coverArtUri,
+        tracks = list,
+        parent = PlaybackParent.Album(id),
+        onBack = onBack,
+        bottomPadding = padding,
+        numbered = true,
+    )
+}
+
+@Composable
+fun ArtistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, onOpen: (Route) -> Unit, padding: PaddingValues) {
+    val artist by remember(id) { vm.library.artist(id) }.collectAsStateWithLifecycle(null)
+    val tracks by remember(id) { vm.library.artistTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val albums by remember(id) {
+        vm.library.albums.map { content -> content.itemsOrNull?.filter { id in it.artistIds }?.sortedByDescending { it.year ?: 0 }.orEmpty() }
+    }.collectAsStateWithLifecycle(emptyList())
+    val a = artist
+    CollectionScreen(
+        vm = vm,
+        title = a?.name.orEmpty(),
+        subtitle = listOfNotNull(a?.let { songsCount(it.trackCount) }, a?.let { albumsCount(it.albumCount) }).joinToString(" • "),
+        coverModel = a?.coverArtUris?.firstOrNull(),
+        tracks = tracks.itemsOrNull,
+        parent = PlaybackParent.Artist(id),
+        onBack = onBack,
+        bottomPadding = padding,
+        circularCover = true,
+        extra = {
+            if (albums.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.albums_heading)) }
+                item {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        items(albums, key = { it.id }) { album ->
+                            MediaCard(album.title, album.year?.toString(), album.coverArtUri, { onOpen(Route.Album(album.id)) })
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
+    val playlists by vm.library.playlists.collectAsStateWithLifecycle()
+    val playlist = playlists.itemsOrNull?.firstOrNull { it.id == id }
+    val tracks by remember(id) { vm.library.playlistTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val list = tracks.itemsOrNull
+    CollectionScreen(
+        vm = vm,
+        title = playlist?.let { playlistTitle(it) }.orEmpty(),
+        subtitle = listOfNotNull(stringResource(R.string.playlist), list?.let { songsCount(it.size) }).joinToString(" • "),
+        coverModel = playlist?.coverArtUris?.firstOrNull() ?: list?.firstOrNull()?.coverArtUri,
+        tracks = list,
+        parent = PlaybackParent.Playlist(id),
+        onBack = onBack,
+        bottomPadding = padding,
+    )
+}
+
+@Composable
+fun GenreScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: PaddingValues) {
+    val genre by remember(id) { vm.library.genre(id) }.collectAsStateWithLifecycle(null)
+    val tracks by remember(id) { vm.library.genreTracks(id) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val list = tracks.itemsOrNull
+    CollectionScreen(
+        vm = vm,
+        title = genre?.name.orEmpty(),
+        subtitle = listOfNotNull(stringResource(R.string.genre), list?.let { songsCount(it.size) }).joinToString(" • "),
+        coverModel = genre?.coverArtUris?.firstOrNull(),
+        tracks = list,
+        parent = PlaybackParent.Genre(id),
+        onBack = onBack,
+        bottomPadding = padding,
+    )
+}
+
+@Composable
+fun FolderScreen(vm: MusicViewModel, path: String, onBack: () -> Unit, padding: PaddingValues) {
+    val tracks by remember(path) { vm.library.folderTracks(path, isVideo = false) }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val list = tracks.itemsOrNull
+    CollectionScreen(
+        vm = vm,
+        title = path.trimEnd('/').substringAfterLast('/'),
+        subtitle = listOfNotNull(stringResource(R.string.folder), list?.let { songsCount(it.size) }).joinToString(" • "),
+        coverModel = list?.firstOrNull()?.coverArtUri,
+        tracks = list,
+        parent = PlaybackParent.Folder(path, isVideo = false),
+        onBack = onBack,
+        bottomPadding = padding,
+    )
+}
+
+@Composable
+fun HistoryScreen(vm: MusicViewModel, mostPlayed: Boolean, onBack: () -> Unit, padding: PaddingValues) {
+    val tracks by remember(mostPlayed) {
+        if (mostPlayed) vm.library.mostPlayedTracks() else vm.library.recentlyPlayedTracks()
+    }.collectAsStateWithLifecycle(LibraryContent.Loading)
+    val list = tracks.itemsOrNull
+    CollectionScreen(
+        vm = vm,
+        title = stringResource(if (mostPlayed) R.string.most_played else R.string.recently_played),
+        subtitle = list?.let { songsCount(it.size) }.orEmpty(),
+        coverModel = list?.firstOrNull()?.coverArtUri,
+        tracks = list,
+        parent = if (mostPlayed) PlaybackParent.MostPlayed else PlaybackParent.RecentlyPlayed,
+        onBack = onBack,
+        bottomPadding = padding,
+    )
+}

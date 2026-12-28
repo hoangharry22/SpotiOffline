@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spotioffline.core.ui.icon.SpotiIcons
@@ -33,6 +34,8 @@ fun TrackRow(
     index: Int? = null,
     isCurrent: Boolean = false,
     onMore: (() -> Unit)? = null,
+    moreIcon: ImageVector = SpotiIcons.More,
+    moreActive: Boolean = false,
 ) {
     val colors = SpotiTheme.colors
     Row(
@@ -61,7 +64,7 @@ fun TrackRow(
             Text(subtitle, style = SpotiTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (onMore != null) {
-            IconButton(onClick = onMore) { Icon(SpotiIcons.More, null, tint = colors.textSecondary) }
+            IconButton(onClick = onMore) { Icon(moreIcon, null, tint = if (moreActive) colors.accent else colors.textSecondary) }
         } else {
             Spacer(Modifier.width(12.dp))
         }

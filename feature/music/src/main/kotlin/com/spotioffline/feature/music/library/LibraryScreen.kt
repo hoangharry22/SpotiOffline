@@ -1,0 +1,162 @@
+package com.spotioffline.feature.music.library
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.spotioffline.core.ui.component.CoverImage
+import com.spotioffline.core.ui.component.CoverShape
+import com.spotioffline.core.ui.component.FilterChipRow
+import com.spotioffline.core.ui.component.MediaCard
+import com.spotioffline.core.ui.component.SpotiIconButton
+import com.spotioffline.core.ui.component.TrackRow
+import com.spotioffline.core.ui.component.TrackRowPlaceholder
+import com.spotioffline.core.ui.icon.SpotiIcons
+import com.spotioffline.core.ui.theme.SpotiTheme
+import com.spotioffline.feature.music.MusicViewModel
+import com.spotioffline.feature.music.R
+import com.spotioffline.feature.music.common.albumsCount
+import com.spotioffline.feature.music.common.itemsOrNull
+import com.spotioffline.feature.music.common.playlistTitle
+import com.spotioffline.feature.music.common.songsCount
+import com.spotioffline.feature.music.navigation.Route
+
+enum class LibraryFilter(val label: Int) {
+    Playlists(R.string.filter_playlists),
+    Albums(R.string.filter_albums),
+    Artists(R.string.filter_artists),
+    Songs(R.string.filter_songs),
+    Genres(R.string.filter_genres),
+    Folders(R.string.filter_folders),
+}
+
+/** One row or tile of the library, whatever kind of collection it is. */
+private data class Entry(val key: String, val title: String, val subtitle: String, val cover: Any?, val circular: Boolean, val route: Route)
+
+@Composable
+fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingValues) {
+    var filter by rememberSaveable { mutableStateOf(LibraryFilter.Playlists) }
+    var grid by rememberSaveable { mutableStateOf(false) }
+    val scanning by vm.scanner.progress.collectAsStateWithLifecycle()
+    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.tab_library), style = SpotiTheme.type.headline, color = SpotiTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            if (scanning != null) {
+                CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
+            } else {
+                SpotiIconButton(SpotiIcons.Refresh, stringResource(R.string.rescan), { vm.scanner.requestScan() })
+            }
+            SpotiIconButton(if (grid) SpotiIcons.ListView else SpotiIcons.Grid, stringResource(R.string.toggle_layout), { grid = !grid })
+        }
+        FilterChipRow(
+            options = LibraryFilter.entries,
+            selected = filter,
+            label = { stringResource(it.label) },
+            onSelect = { it?.let { selected -> filter = selected } },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        )
+
+        if (filter == LibraryFilter.Songs) {
+            val tracks = vm.library.tracks.collectAsStateWithLifecycle().value.itemsOrNull
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = padding) {
+                if (tracks == null) {
+                    items(8) { TrackRowPlaceholder() }
+                } else {
+                    items(tracks.size, key = { tracks[it].id }) { index ->
+                        val track = tracks[index]
+                        TrackRow(track.title, track.artist, { vm.play(tracks, index) }, coverModel = track.coverArtUri, isCurrent = track.id == state.currentTrackId)
+                    }
+                }
+            }
+            return@Column
+        }
+
+        val entries = entriesFor(vm, filter)
+        if (grid) {
+            LazyVerticalGrid(
+                GridCells.Adaptive(150.dp),
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                items(entries.orEmpty(), key = { it.key }) { e ->
+                    MediaCard(e.title, e.subtitle, e.cover, { onOpen(e.route) }, width = null, circular = e.circular)
+                }
+            }
+        } else {
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), contentPadding = padding) {
+                if (entries == null) {
+                    items(8) { TrackRowPlaceholder() }
+                } else {
+                    items(entries, key = { it.key }, span = { GridItemSpan(1) }) { e -> EntryRow(e) { onOpen(e.route) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun entriesFor(vm: MusicViewModel, filter: LibraryFilter): List<Entry>? = when (filter) {
+    LibraryFilter.Playlists -> vm.library.playlists.collectAsStateWithLifecycle().value.itemsOrNull?.let { list ->
+        val history = listOf(
+            Entry("recent", stringResource(R.string.recently_played), stringResource(R.string.playlist), null, false, Route.RecentlyPlayed),
+            Entry("top", stringResource(R.string.most_played), stringResource(R.string.playlist), null, false, Route.MostPlayed),
+        )
+        list.map { p ->
+            Entry("p${p.id}", playlistTitle(p), "${stringResource(R.string.playlist)} • ${songsCount(p.trackCount)}", p.coverArtUris.firstOrNull(), false, Route.Playlist(p.id))
+        } + history
+    }
+    LibraryFilter.Albums -> vm.library.albums.collectAsStateWithLifecycle().value.itemsOrNull?.map { a ->
+        Entry("a${a.id}", a.title, "${stringResource(R.string.album)} • ${a.artistName}", a.coverArtUri, false, Route.Album(a.id))
+    }
+    LibraryFilter.Artists -> vm.library.listedArtists.collectAsStateWithLifecycle().value.itemsOrNull?.map { a ->
+        Entry("r${a.id}", a.name, "${songsCount(a.trackCount)} • ${albumsCount(a.albumCount)}", a.coverArtUris.firstOrNull(), true, Route.Artist(a.id))
+    }
+    LibraryFilter.Genres -> vm.library.genres.collectAsStateWithLifecycle().value.itemsOrNull?.map { g ->
+        Entry("g${g.id}", g.name, songsCount(g.trackCount), g.coverArtUris.firstOrNull(), false, Route.Genre(g.id))
+    }
+    LibraryFilter.Folders -> vm.library.folders.collectAsStateWithLifecycle().value.itemsOrNull?.map { f ->
+        Entry("f${f.path}", f.name, songsCount(f.trackCount), f.coverArtUris.firstOrNull(), false, Route.Folder(f.path))
+    }
+    LibraryFilter.Songs -> emptyList()
+}
+
+@Composable
+private fun EntryRow(entry: Entry, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CoverImage(entry.cover, Modifier.size(64.dp), shape = if (entry.circular) CoverShape.Circle else CoverShape.Rounded)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.title, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.subtitle, style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
