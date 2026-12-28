@@ -1,4 +1,4 @@
-package com.spotioffline.core.designsystem.component.cover
+package com.spotioffline.core.ui.cover
 
 import android.content.ContentResolver
 import android.graphics.Bitmap

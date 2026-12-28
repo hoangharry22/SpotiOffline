@@ -65,12 +65,19 @@ android {
 
     buildFeatures { compose = true }
 
+    // Only the languages the app is translated into; Sona's leftover translations stay out of the APK.
+    androidResources {
+        localeFilters += setOf("en", "vi")
+    }
+
     packaging {
         resources {
             excludes += setOf("META-INF/*.md", "META-INF/*.kotlin_module", "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
                 // Kuromoji's dictionary is downloaded when wanted (see JapaneseDictionary), never shipped.
                 "com/atilika/kuromoji/ipadic/*.bin",
                 "com/atilika/kuromoji/ipadic/*.bi",
+                "META-INF/**/LICENSE.txt",
+                "META-INF/**/NOTICE.txt",
             )
         }
     }
@@ -87,7 +94,6 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:data"))
     implementation(project(":core:datastore"))
-    implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))
     implementation(project(":feature:scanner"))
     implementation(project(":feature:playback"))

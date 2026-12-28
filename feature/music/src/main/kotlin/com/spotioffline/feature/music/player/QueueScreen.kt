@@ -45,7 +45,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
  */
 @Composable
 fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
-    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val state by vm.playbackStill.collectAsStateWithLifecycle()
     val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
 
     // Local copy so a drag moves rows instantly; refreshed from the player whenever its queue changes.

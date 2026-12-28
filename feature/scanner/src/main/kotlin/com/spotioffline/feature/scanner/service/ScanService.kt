@@ -12,7 +12,7 @@ import com.spotioffline.core.common.notification.SonaNotificationChannel
 import com.spotioffline.core.common.notification.SonaNotificationId
 import com.spotioffline.core.common.notification.SonaNotifications
 import com.spotioffline.core.common.notification.startForegroundCompat
-import com.spotioffline.core.designsystem.component.toast
+import com.spotioffline.core.common.ui.toast
 import com.spotioffline.feature.scanner.MediaScanner
 import com.spotioffline.feature.scanner.R
 import com.spotioffline.feature.scanner.ScanProgress

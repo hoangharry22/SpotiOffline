@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.coil.compose)
+    implementation(project(":core:common"))
     implementation(libs.androidx.palette)
     implementation(libs.kotlinx.coroutines.android)
 }

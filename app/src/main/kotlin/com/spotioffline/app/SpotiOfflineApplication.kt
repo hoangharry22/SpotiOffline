@@ -7,7 +7,7 @@ import coil3.SingletonImageLoader
 import com.spotioffline.core.common.notification.SonaNotifications
 import com.spotioffline.core.data.LibraryRepository
 import com.spotioffline.core.datastore.SettingsLoader
-import com.spotioffline.core.designsystem.component.cover.MediaThumbnailFetcher
+import com.spotioffline.core.ui.cover.MediaThumbnailFetcher
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import javax.inject.Provider

@@ -65,7 +65,7 @@ fun SearchScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingVa
     val albums = vm.library.albums.collectAsStateWithLifecycle().value.itemsOrNull.orEmpty()
     val playlists = vm.library.playlists.collectAsStateWithLifecycle().value.itemsOrNull.orEmpty()
     val genres = vm.library.genres.collectAsStateWithLifecycle().value.itemsOrNull.orEmpty()
-    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val state by vm.playbackStill.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val actions = LocalMusicActions.current
 

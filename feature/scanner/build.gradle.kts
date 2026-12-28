@@ -24,7 +24,6 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:datastore"))
     implementation(project(":core:common"))
-    implementation(project(":core:designsystem"))
     // What a downloaded video carries of its site - see VideoExtras.
 
     implementation(libs.androidx.room.ktx)

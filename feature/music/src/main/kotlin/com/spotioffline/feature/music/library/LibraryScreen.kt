@@ -64,7 +64,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
     var filter by rememberSaveable { mutableStateOf(LibraryFilter.Playlists) }
     var grid by rememberSaveable { mutableStateOf(false) }
     val scanning by vm.scanner.progress.collectAsStateWithLifecycle()
-    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val state by vm.playbackStill.collectAsStateWithLifecycle()
     val actions = LocalMusicActions.current
 
     Column(Modifier.fillMaxSize()) {

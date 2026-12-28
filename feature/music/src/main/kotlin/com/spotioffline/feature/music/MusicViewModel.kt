@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import com.spotioffline.feature.scanner.LyricsReader
+import com.spotioffline.feature.playback.PlaybackUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -52,6 +53,15 @@ class MusicViewModel @Inject constructor(
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
+
+    /**
+     * The player's state without the playhead, which moves twice a second while playing: what every screen but
+     * the mini and full player watches, so they are not redrawn as the song plays on.
+     */
+    val playbackStill: StateFlow<PlaybackUiState> = playback.playbackState
+        .map { it.copy(positionMs = 0L) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), playback.playbackState.value.copy(positionMs = 0L))
 
     /**
      * The listening history today's mixes are built from: taken the first time it is known each day and kept,

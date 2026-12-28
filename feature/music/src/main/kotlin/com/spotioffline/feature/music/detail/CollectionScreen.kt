@@ -64,7 +64,7 @@ fun CollectionScreen(
     extra: LazyListScope.() -> Unit = {},
 ) {
     val actions = LocalMusicActions.current
-    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val state by vm.playbackStill.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val headerHeightPx = with(LocalDensity.current) { 360.dp.toPx() }
     val collapse by remember {

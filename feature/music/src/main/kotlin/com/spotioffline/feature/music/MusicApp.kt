@@ -72,7 +72,7 @@ fun MusicApp(vm: MusicViewModel = hiltViewModel()) {
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val stack: SnapshotStateList<Route> = stacks.getValue(tab)
 
-    val state by vm.playback.playbackState.collectAsStateWithLifecycle()
+    val state by vm.playbackStill.collectAsStateWithLifecycle()
     val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
     val favorites by vm.library.favoriteTrackIds.collectAsStateWithLifecycle()
     val current = state.currentTrackId?.let(tracksById::get)
