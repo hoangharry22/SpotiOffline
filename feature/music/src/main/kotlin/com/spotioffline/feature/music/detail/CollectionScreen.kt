@@ -55,6 +55,9 @@ import com.spotioffline.core.ui.theme.SpotiTheme
 import com.spotioffline.feature.music.MusicViewModel
 import com.spotioffline.feature.music.R
 import com.spotioffline.feature.music.common.LocalMusicActions
+import com.spotioffline.feature.music.common.aboveMiniPlayer
+import com.spotioffline.core.ui.component.BackToTopButton
+import com.spotioffline.core.ui.component.rememberShowsBackToTop
 
 /**
  * The shared layout of every collection: a cover-tinted header with Play and Shuffle, the songs, and
@@ -87,15 +90,7 @@ fun CollectionScreen(
         }
     }
     val scope = rememberCoroutineScope()
-    // Whether the list is moving towards its top: compares each scroll position with the one before.
-    var scrollingUp by remember { mutableStateOf(false) }
-    LaunchedEffect(listState) {
-        var last = 0 to 0
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { now ->
-            if (now != last) scrollingUp = now.first < last.first || (now.first == last.first && now.second < last.second)
-            last = now
-        }
-    }
+    val showsBackToTop = rememberShowsBackToTop(listState)
     val isPlayingThis = state.isPlaying && parent != null && state.parent == parent
 
     Box(Modifier.fillMaxSize()) {
@@ -153,25 +148,11 @@ fun CollectionScreen(
         SpotiIconButton(SpotiIcons.Back, stringResource(R.string.back), onBack, modifier = Modifier.statusBarsPadding().padding(4.dp))
 
         // "Back to top": offered while scrolling up through the songs, as Spotify does.
-        AnimatedVisibility(
-            scrollingUp && listState.firstVisibleItemIndex > 1,
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-            // Near the thumb: just above the mini player and bottom navigation.
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottomPadding).padding(bottom = 12.dp),
-        ) {
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(SpotiTheme.colors.textPrimary)
-                    .clickable { scope.launch { listState.animateScrollToItem(0) } }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(SpotiIcons.ArrowUp, null, Modifier.size(18.dp), tint = SpotiTheme.colors.background)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.back_to_top), style = SpotiTheme.type.label, color = SpotiTheme.colors.background)
-            }
-        }
+        BackToTopButton(
+            showsBackToTop,
+            stringResource(R.string.back_to_top),
+            { scope.launch { listState.animateScrollToItem(0) } },
+            Modifier.align(Alignment.BottomCenter).aboveMiniPlayer(),
+        )
     }
 }

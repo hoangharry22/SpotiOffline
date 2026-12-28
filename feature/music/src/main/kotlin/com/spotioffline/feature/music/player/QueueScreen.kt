@@ -1,5 +1,9 @@
 package com.spotioffline.feature.music.player
 
+import com.spotioffline.core.ui.component.BackToTopButton
+import com.spotioffline.core.ui.component.rememberShowsBackToTop
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +71,10 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         entries = entries.toMutableList().apply { add(t, removeAt(f)) }
     }
 
-    Column(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
+    val showsBackToTop = rememberShowsBackToTop(listState)
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize()) {
         // The player shrunk to a bar on top; tapping it goes back to the full player.
         PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp))
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
@@ -109,6 +116,13 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
                 }
             }
         }
+    }
+    BackToTopButton(
+        showsBackToTop,
+        stringResource(R.string.back_to_top),
+        { scope.launch { listState.animateScrollToItem(0) } },
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+    )
     }
 }
 

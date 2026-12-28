@@ -1,5 +1,11 @@
 package com.spotioffline.feature.music.library
 
+import com.spotioffline.feature.music.common.aboveMiniPlayer
+import com.spotioffline.core.ui.component.BackToTopButton
+import com.spotioffline.core.ui.component.rememberShowsBackToTop
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,7 +76,13 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
     val scanning by vm.scanner.progress.collectAsStateWithLifecycle()
     val state by vm.playbackStill.collectAsStateWithLifecycle()
     val actions = LocalMusicActions.current
+    val gridState = vm.libraryScrollState(
+        if (filter == LibraryFilter.Songs) "songs" else "${filter.name}-${if (grid) "grid" else "list"}",
+    )
+    val showsBackToTop = rememberShowsBackToTop(gridState)
+    val scope = rememberCoroutineScope()
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tab_library), style = SpotiTheme.type.headline, color = SpotiTheme.colors.textPrimary, modifier = Modifier.weight(1f))
@@ -93,7 +105,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
 
         if (filter == LibraryFilter.Songs) {
             val tracks = vm.library.tracks.collectAsStateWithLifecycle().value.itemsOrNull
-            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = vm.libraryScrollState("songs"), contentPadding = padding) {
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = gridState, contentPadding = padding) {
                 if (tracks == null) {
                     items(8) { TrackRowPlaceholder() }
                 } else {
@@ -103,15 +115,16 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                     }
                 }
             }
-            return@Column
         }
 
-        val entries = entriesFor(vm, filter)
-        if (grid) {
+        val entries = if (filter == LibraryFilter.Songs) null else entriesFor(vm, filter)
+        if (filter == LibraryFilter.Songs) {
+            // Listed above.
+        } else if (grid) {
             LazyVerticalGrid(
                 GridCells.Adaptive(150.dp),
                 Modifier.fillMaxSize(),
-                state = vm.libraryScrollState("${filter.name}-grid"),
+                state = gridState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -121,7 +134,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 }
             }
         } else {
-            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = vm.libraryScrollState("${filter.name}-list"), contentPadding = padding) {
+            LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state = gridState, contentPadding = padding) {
                 if (entries == null) {
                     items(8) { TrackRowPlaceholder() }
                 } else {
@@ -129,6 +142,13 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 }
             }
         }
+    }
+    BackToTopButton(
+        showsBackToTop,
+        stringResource(R.string.back_to_top),
+        { scope.launch { gridState.animateScrollToItem(0) } },
+        Modifier.align(Alignment.BottomCenter).aboveMiniPlayer(),
+    )
     }
 }
 
