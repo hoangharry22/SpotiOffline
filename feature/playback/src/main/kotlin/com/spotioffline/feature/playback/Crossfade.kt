@@ -10,6 +10,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
@@ -20,6 +21,27 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val TICK_MS = 50L
+
+/** How often the hand-over is checked and its short blend stepped: fine enough that the blend sounds smooth. */
+private const val HANDOVER_TICK_MS = 15L
+
+/** How far apart the two players may be, in song time, and still blend without an audible echo or gap. */
+private const val IN_STEP_MS = 30L
+
+/** How long the session's player blends in over the helper once they are in step. */
+private const val BLEND_MS = 250L
+
+/**
+ * A first guess at how long the session's player takes to seek and start sounding: on a phone it stands still about a
+ * third of a second after a seek, and is half a second behind where it was sent all told.
+ */
+private const val FIRST_LEAD_MS = 450L
+
+/** At most this many seeks to get in step; past them the blend goes ahead anyway. */
+private const val MAX_SEEKS = 6
+
+/** However the seeking goes, the blend starts this long after the hand-over began, so the player is never left silent. */
+private const val HANDOVER_LIMIT_MS = 2000L
 
 /**
  * Fades each song into the next as it ends by itself, over [fadeMs] - none while that is 0.
@@ -48,20 +70,42 @@ internal class Crossfade(
 
         /** Whether [player] has reached the song the helper plays, and is catching up with it. */
         var isHandingOver = false
+
+        /** How far ahead of the helper [player] is sent, to make up for the time a seek takes. Learnt from each try. */
+        var leadMs = FIRST_LEAD_MS
+        var seeks = 0
+        var handOverStartMs = 0L
+
+        /**
+         * The last reading of [player]'s position and when it was taken, to tell when it runs steadily after a seek:
+         * just after one it stands still a moment, then jumps, so a reading then says nothing of where it is heard.
+         */
+        var sampledAtMs = 0L
+        var sampledPositionMs = 0L
+        var steadyReadings = 0
+
+        /** When the blend from the helper to [player] began; 0 before it has. */
+        var blendStartMs = 0L
     }
 
     private var fade: Fade? = null
+
+    /** The lead that brought the last hand-over in step, to start the next from. */
+    private var learntLeadMs = FIRST_LEAD_MS
     private var ticking: Job? = null
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val current = fade ?: return
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && player.currentMediaItemIndex == current.toIndex) {
-                // Silent until it is where the helper is - seeking a file on the device takes a moment, the helper plays on.
+                // Silent until it is where the helper is - seeking a file on the device takes a moment, the helper plays on,
+                // so it is sent a little ahead of the helper, and sent again until the two are in step.
                 current.isHandingOver = true
+                current.handOverStartMs = SystemClock.elapsedRealtime()
+                current.leadMs = learntLeadMs
                 onFade(0f)
                 current.helper.volume = current.helperLevel
-                player.seekTo(current.helper.currentPosition)
+                seekAhead(current)
             } else {
                 cancel()
             }
@@ -82,7 +126,7 @@ internal class Crossfade(
         ticking = scope.launch {
             while (isActive) {
                 tick()
-                delay(TICK_MS.milliseconds)
+                delay((if (fade?.isHandingOver == true) HANDOVER_TICK_MS else TICK_MS).milliseconds)
             }
         }
     }
@@ -100,7 +144,7 @@ internal class Crossfade(
             return
         }
         if (current.isHandingOver) {
-            if (player.playbackState == Player.STATE_READY && player.isPlaying) finish(current)
+            handOver(current)
             return
         }
         val progress = ((SystemClock.elapsedRealtime() - current.startMs).toFloat() / current.lengthMs).coerceIn(0f, 1f)
@@ -136,6 +180,55 @@ internal class Crossfade(
         helper.prepare()
         helper.play()
         fade = started
+    }
+
+    private fun seekAhead(current: Fade) {
+        current.seeks++
+        current.sampledAtMs = 0L
+        current.steadyReadings = 0
+        player.seekTo(current.helper.currentPosition + current.leadMs)
+    }
+
+    /**
+     * Brings [player] into step with the helper, then blends it in over [BLEND_MS] - rather than cutting straight from one
+     * to the other, which drops or repeats whatever the two are apart by: a hitch, then a moment heard twice.
+     */
+    private fun handOver(current: Fade) {
+        val now = SystemClock.elapsedRealtime()
+        if (current.blendStartMs > 0L) {
+            val progress = ((now - current.blendStartMs).toFloat() / BLEND_MS).coerceIn(0f, 1f)
+            onFade(sin(progress * PI / 2).toFloat())
+            current.helper.volume = current.helperLevel * cos(progress * PI / 2).toFloat()
+            if (progress >= 1f) finish(current)
+            return
+        }
+        if (now - current.handOverStartMs > HANDOVER_LIMIT_MS) {
+            current.blendStartMs = now
+            return
+        }
+        if (player.playbackState != Player.STATE_READY || !player.isPlaying) {
+            current.sampledAtMs = 0L
+            current.steadyReadings = 0
+            return
+        }
+        // Steady once its position has kept pace with the clock over a few readings in a row.
+        val position = player.currentPosition
+        if (current.sampledAtMs != 0L) {
+            val drift = (position - current.sampledPositionMs) - (now - current.sampledAtMs)
+            current.steadyReadings = if (abs(drift) <= 10L) current.steadyReadings + 1 else 0
+        }
+        current.sampledAtMs = now
+        current.sampledPositionMs = position
+        if (current.steadyReadings < 4) return
+        val apartMs = current.helper.currentPosition - player.currentPosition
+        if (abs(apartMs) <= IN_STEP_MS || current.seeks >= MAX_SEEKS) {
+            if (abs(apartMs) <= IN_STEP_MS) learntLeadMs = current.leadMs + apartMs
+            current.blendStartMs = now
+            return
+        }
+        // Behind by apartMs: next time send it that much further ahead (or less far, when ahead).
+        current.leadMs = (current.leadMs + apartMs).coerceIn(0L, 1500L)
+        seekAhead(current)
     }
 
     private fun finish(current: Fade) {
