@@ -1,5 +1,20 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import com.spotioffline.core.ui.component.ConfirmDialog
+import kotlin.math.roundToInt
 import androidx.compose.runtime.derivedStateOf
 import com.spotioffline.core.ui.component.BackToTopButton
 import com.spotioffline.core.ui.component.rememberShowsBackToTop
@@ -78,10 +93,12 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         derivedStateOf { listState.layoutInfo.visibleItemsInfo.let { rows -> rows.isNotEmpty() && rows.none { it.index == currentRow } } }
     }
     val scope = rememberCoroutineScope()
+    // The song whose removal waits on the user's yes, after its row was swiped open and its Remove tapped.
+    var removing by remember { mutableStateOf<QueueEntry?>(null) }
     Box(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding()) {
     Column(Modifier.fillMaxSize()) {
         // The player shrunk to a bar on top; tapping it goes back to the full player.
-        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp))
+        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp).pullDownToClose(onClose))
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             item(key = "top") {
                 Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -107,6 +124,8 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
                         isPlayed = index < shownCurrent,
                         dragging = dragging,
                         onPlayNext = { vm.playback.moveQueueItem(index, current) },
+                        // Only the songs still to come can be swiped away.
+                        onRemove = if (index > shownCurrent) ({ removing = entry }) else null,
                     ) {
                         Modifier.draggableHandle(
                             onDragStarted = { dragFrom = index },
@@ -130,6 +149,18 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         icon = SpotiIcons.Music,
     )
     }
+    removing?.let { entry ->
+        val title = tracksById[entry.trackId]?.title.orEmpty()
+        ConfirmDialog(
+            title = stringResource(R.string.queue_remove_title),
+            message = stringResource(R.string.queue_remove_message, title),
+            confirm = stringResource(R.string.queue_remove),
+            cancel = stringResource(R.string.cancel),
+            // By its key, in case the queue moved while the dialog was up.
+            onConfirm = { state.queue.firstOrNull { it.key == entry.key }?.let { vm.playback.removeQueueItem(it.mediaItemIndex) } },
+            onDismiss = { removing = null },
+        )
+    }
 }
 
 /** Items above the queue's rows in the list: the top bar. */
@@ -145,12 +176,18 @@ private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
     isPlayed: Boolean,
     dragging: Boolean,
     onPlayNext: () -> Unit,
+    onRemove: (() -> Unit)?,
     handle: sh.calvin.reorderable.ReorderableCollectionItemScope.() -> Modifier,
 ) {
     if (track == null) return
     Column(Modifier.background(if (dragging) SpotiTheme.colors.surfaceHighlight else SpotiTheme.colors.background)) {
         if (header != null) SectionHeader(stringResource(header))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (isPlayed && !dragging) 0.6f else 1f)) {
+        SwipeToRemove(onRemove) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.background(if (dragging) SpotiTheme.colors.surfaceHighlight else SpotiTheme.colors.background)
+                .alpha(if (isPlayed && !dragging) 0.6f else 1f),
+        ) {
             TrackRow(
                 title = track.title,
                 subtitle = track.artist,
@@ -166,5 +203,52 @@ private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
                 Icon(SpotiIcons.DragHandle, null, tint = SpotiTheme.colors.textSecondary, modifier = handle().padding(16.dp))
             }
         }
+        }
+    }
+}
+
+/** How far a row swipes open to show its Remove button. */
+private val REMOVE_WIDTH = 88.dp
+
+/**
+ * A row that swipes left to show a Remove button behind it, which calls [onRemove] - the caller asks before anything
+ * is removed - and closes again. Swiped past half the button it stays open, else it springs back. Without [onRemove]
+ * it does not swipe.
+ */
+@Composable
+private fun SwipeToRemove(onRemove: (() -> Unit)?, content: @Composable () -> Unit) {
+    if (onRemove == null) { content(); return }
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val open = with(density) { REMOVE_WIDTH.toPx() }
+    Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Row(
+            Modifier.align(Alignment.CenterEnd).width(REMOVE_WIDTH).fillMaxHeight().background(SpotiTheme.colors.error)
+                .clickable {
+                    onRemove()
+                    scope.launch { offset.animateTo(0f) }
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(SpotiIcons.Delete, null, tint = Color.White)
+                Text(stringResource(R.string.queue_remove), style = SpotiTheme.type.caption, color = Color.White)
+            }
+        }
+        Box(
+            Modifier
+                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { scope.launch { offset.animateTo(if (offset.value < -open / 2) -open else 0f) } },
+                        onDragCancel = { scope.launch { offset.animateTo(0f) } },
+                    ) { change, dx ->
+                        change.consume()
+                        scope.launch { offset.snapTo((offset.value + dx).coerceIn(-open, 0f)) }
+                    }
+                },
+        ) { content() }
     }
 }

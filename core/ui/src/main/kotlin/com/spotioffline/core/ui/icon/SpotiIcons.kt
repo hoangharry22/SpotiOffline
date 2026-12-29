@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
  * here by meaning, never inline in a screen.
  */
 object SpotiIcons {
-    val Home by lazy { icon("Home", "M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z") }
+    val Home by lazy { icon("Home", "M5 10.3 12 4.8l7 5.5V19a1 1 0 0 1-1 1h-3v-5.5H9V20H6a1 1 0 0 1-1-1z", stroke = "M5 10.3 12 4.8l7 5.5V19a1 1 0 0 1-1 1h-3v-5.5H9V20H6a1 1 0 0 1-1-1z") }
     val HomeOutline by lazy { strokedIcon("HomeOutline", "M5 10.3 12 4.8l7 5.5V19a1 1 0 0 1-1 1h-3v-5.5H9V20H6a1 1 0 0 1-1-1z") }
     val Search by lazy { icon("Search", "M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z") }
     val Library by lazy { icon("Library", "M5 3a1 1 0 0 1 1 1v16a1 1 0 0 1-2 0V4a1 1 0 0 1 1-1zM10 3a1 1 0 0 1 1 1v16a1 1 0 0 1-2 0V4a1 1 0 0 1 1-1z", stroke = "M15.2 3.6 20.8 20.4") }
@@ -46,7 +46,7 @@ object SpotiIcons {
     val Timer by lazy { strokedIcon("Timer", "M10 2h4M12 9v4M18.4 6.6l1-1M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0z") }
     val Lyrics by lazy { icon("Lyrics", "M14 9c0-2.04 1.24-3.79 3-4.57V4c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h9c1.1 0 2-.9 2-2v-2.42c-1.76-.78-3-2.53-3-4.58zm-4 5H6v-2h4v2zm3-3H6V9h7v2zm0-3H6V6h7v2zM20 6.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V3h2V1h-4v5.18z") }
 
-    val PlayNext by lazy { icon("PlayNext", "M5 10h10c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm0-4h10c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm0 8h6c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm9 .88v4.23c0 .39.42.63.76.43l3.53-2.12c.32-.19.32-.66 0-.86l-3.53-2.12a.508.508 0 0 0-.76.44z") }
+    val PlayNext by lazy { icon("PlayNext", "M5 10h10c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm0-4h10c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm0 8h6c.55 0 1 .45 1 1s-.45 1-1 1H5c-.55 0-1-.45-1-1s.45-1 1-1zm9 .88v4.23c0 .39.42.63.76.43l3.53-2.12c.32-.19.32-.66 0-.86l-3.53-2.12a.508.508 0 0 0-.76.44z", scale = 1.25f) }
     val AddToPlaylist by lazy { icon("AddToPlaylist", "M13 10H3c-.55 0-1 .45-1 1s.45 1 1 1h10c.55 0 1-.45 1-1s-.45-1-1-1zm0-4H3c-.55 0-1 .45-1 1s.45 1 1 1h10c.55 0 1-.45 1-1s-.45-1-1-1zm5 8v-3c0-.55-.45-1-1-1s-1 .45-1 1v3h-3c-.55 0-1 .45-1 1s.45 1 1 1h3v3c0 .55.45 1 1 1s1-.45 1-1v-3h3c.55 0 1-.45 1-1s-.45-1-1-1h-3zM3 16h6c.55 0 1-.45 1-1s-.45-1-1-1H3c-.55 0-1 .45-1 1s.45 1 1 1z") }
     val Album by lazy { icon("Album", "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z") }
     val Artist by lazy { icon("Artist", "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v1c0 .55.45 1 1 1h14c.55 0 1-.45 1-1v-1c0-2.66-5.33-4-8-4z") }
@@ -55,11 +55,16 @@ object SpotiIcons {
     val Remove by lazy { icon("Remove", "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4 11H8c-.55 0-1-.45-1-1s.45-1 1-1h8c.55 0 1 .45 1 1s-.45 1-1 1z") }
     val Mix by lazy { icon("Mix", "M12 5v8.55c-.94-.54-2.1-.75-3.33-.32-1.34.48-2.37 1.67-2.61 3.07a4.007 4.007 0 0 0 4.59 4.65c1.96-.31 3.35-2.11 3.35-4.1V7h2c1.1 0 2-.9 2-2s-.9-2-2-2h-2c-1.1 0-2 .9-2 2z") }
 
-    /** An icon of [path] filled, with [stroke] drawn over it as round-ended 2-unit lines. */
-    private fun icon(name: String, path: String, stroke: String? = null): ImageVector =
+    /**
+     * An icon of [path] filled, with [stroke] drawn over it as round-ended 2-unit lines, the whole grown by [scale]
+     * about the middle - for a shape drawn smaller than its neighbours.
+     */
+    private fun icon(name: String, path: String, stroke: String? = null, scale: Float = 1f): ImageVector =
         ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addGroup(scaleX = scale, scaleY = scale, pivotX = 12f, pivotY = 12f)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))
             .apply { if (stroke != null) addStroke(stroke) }
+            .clearGroup()
             .build()
 
     /** An icon drawn in outline only: [path] as round-ended, round-cornered 2-unit lines. */

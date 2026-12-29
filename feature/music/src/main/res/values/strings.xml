@@ -157,4 +157,7 @@
     <string name="visualizer_wave">Soft wave</string>
     <string name="visualizer_bars">Mirrored bars</string>
     <string name="visualizer_ring">Ring</string>
+    <string name="queue_remove">Remove</string>
+    <string name="queue_remove_title">Remove from queue?</string>
+    <string name="queue_remove_message">\"%1$s\" will be taken out of the queue.</string>
 </resources>

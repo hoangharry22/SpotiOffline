@@ -224,23 +224,29 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             Text(formatDuration(state.durationMs), style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary)
         }
 
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            SpotiIconButton(SpotiIcons.Shuffle, stringResource(R.string.shuffle), { vm.playback.setShuffleEnabled(!state.shuffleEnabled) }, Modifier.offset(x = (-16).dp), active = state.shuffleEnabled)
-            SpotiIconButton(SpotiIcons.SkipPrevious, stringResource(R.string.previous), { vm.playback.skipToPrevious() }, size = 36.dp)
+        // Previous and next sit halfway between the play button's edge and the edge icons' drawn inner edges, so the
+        // gaps on either side of each look the same.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            val playSize = 68.dp
+            // How far in from the edge the shuffle and repeat icons are drawn.
+            val edgeIconWidth = 17.dp
+            val skipOffset = (maxWidth / 2 - (edgeIconWidth + maxWidth / 2 - playSize / 2) / 2)
+            SpotiIconButton(SpotiIcons.Shuffle, stringResource(R.string.shuffle), { vm.playback.setShuffleEnabled(!state.shuffleEnabled) }, Modifier.align(Alignment.CenterStart).offset(x = (-16).dp), active = state.shuffleEnabled)
+            SpotiIconButton(SpotiIcons.SkipPrevious, stringResource(R.string.previous), { vm.playback.skipToPrevious() }, Modifier.offset(x = -skipOffset), size = 36.dp)
             PlayButton(
                 isPlaying = state.isPlaying,
                 onClick = { vm.playback.togglePlayPause() },
-                size = 68.dp,
+                size = playSize,
                 container = Color.White,
                 content = Color.Black,
                 contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
             )
-            SpotiIconButton(SpotiIcons.SkipNext, stringResource(R.string.next), { vm.playback.skipToNext() }, size = 36.dp)
+            SpotiIconButton(SpotiIcons.SkipNext, stringResource(R.string.next), { vm.playback.skipToNext() }, Modifier.offset(x = skipOffset), size = 36.dp)
             SpotiIconButton(
                 if (state.repeatMode == RepeatMode.ONE) SpotiIcons.RepeatOne else SpotiIcons.Repeat,
                 stringResource(R.string.repeat),
                 { vm.playback.cycleRepeatMode() },
-                Modifier.offset(x = 15.dp),
+                Modifier.align(Alignment.CenterEnd).offset(x = 15.dp),
                 active = state.repeatMode != RepeatMode.OFF,
             )
         }

@@ -1,6 +1,10 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,5 +36,26 @@ fun PlayerBar(vm: MusicViewModel, onClick: () -> Unit, modifier: Modifier = Modi
         playLabel = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
         previousLabel = stringResource(R.string.previous),
         nextLabel = stringResource(R.string.next),
+    )
+}
+
+/**
+ * Closes the screen this mini player tops - the queue or the lyrics - when it is pulled down: a short flick or a
+ * slow pull past a little way.
+ */
+fun Modifier.pullDownToClose(onClose: () -> Unit): Modifier = pointerInput(onClose) {
+    val tracker = VelocityTracker()
+    var pulled = 0f
+    detectVerticalDragGestures(
+        onDragStart = { tracker.resetTracking(); pulled = 0f },
+        onVerticalDrag = { change, dy ->
+            change.consume()
+            tracker.addPosition(change.uptimeMillis, change.position)
+            pulled += dy
+        },
+        onDragEnd = {
+            val flung = tracker.calculateVelocity().y > 800f && pulled > 12.dp.toPx()
+            if (flung || pulled > 48.dp.toPx()) onClose()
+        },
     )
 }

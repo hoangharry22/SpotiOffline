@@ -64,7 +64,7 @@ fun LyricsScreen(vm: MusicViewModel, track: Track, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(tint).statusBarsPadding().navigationBarsPadding()) {
         // The player shrunk to a bar on top; tapping it goes back to the full player.
-        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp).pullDownToClose(onClose))
         when (val state = lyrics) {
             is LyricsState.Loading -> Unit
             is LyricsState.None -> Message(stringResource(R.string.lyrics_none))

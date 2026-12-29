@@ -147,4 +147,7 @@
     <string name="visualizer_wave">Sóng mềm</string>
     <string name="visualizer_bars">Cột gương</string>
     <string name="visualizer_ring">Vòng tròn</string>
+    <string name="queue_remove">Xoá</string>
+    <string name="queue_remove_title">Xoá khỏi hàng đợi?</string>
+    <string name="queue_remove_message">\"%1$s\" sẽ bị xoá khỏi hàng đợi.</string>
 </resources>
