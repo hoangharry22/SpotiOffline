@@ -29,16 +29,18 @@ import androidx.media3.exoplayer.video.VideoRendererEventListener
  * With [soundDelayMs], the sound is heard that much after the picture - see [DelayedAudioSink].
  */
 @OptIn(UnstableApi::class)
-internal fun sonaRenderersFactory(context: Context, soundDelayMs: (() -> Long)? = null): DefaultRenderersFactory =
-    SonaRenderersFactory(context, soundDelayMs)
+internal fun sonaRenderersFactory(context: Context, soundDelayMs: (() -> Long)? = null, spectrum: Boolean = false): DefaultRenderersFactory =
+    SonaRenderersFactory(context, soundDelayMs, spectrum)
         .setEnableDecoderFallback(true)
 
 /** Media3's renderers with FFmpeg's after them - leaving the subtitles to Media3's own, which the subtitles are read from. */
 @OptIn(UnstableApi::class)
-private class SonaRenderersFactory(context: Context, private val soundDelayMs: (() -> Long)?) : DefaultRenderersFactory(context) {
+private class SonaRenderersFactory(context: Context, private val soundDelayMs: (() -> Long)?, private val spectrum: Boolean) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParameters: Boolean): AudioSink? {
         val sink = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParameters)
-        return if (sink != null && soundDelayMs != null) DelayedAudioSink(sink, soundDelayMs) else sink
+        val delayed = if (sink != null && soundDelayMs != null) DelayedAudioSink(sink, soundDelayMs) else sink
+        // The main player's sound also feeds the visualizer.
+        return if (delayed != null && spectrum) SpectrumAudioSink(delayed) else delayed
     }
 
     override fun buildAudioRenderers(

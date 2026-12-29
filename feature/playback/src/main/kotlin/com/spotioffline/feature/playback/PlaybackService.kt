@@ -467,7 +467,7 @@ class PlaybackService : MediaSessionService() {
         // Every file read through [trackFiles], so one changed while it plays reads on unchanged - and a download, as it
         // downloads, through [liveSources].
         mediaSourceFactory = DefaultMediaSourceFactory(trackFiles.dataSourceFactory(DefaultDataSource.Factory(this)))
-        exoPlayer = ExoPlayer.Builder(this, sonaRenderersFactory(this))
+        exoPlayer = ExoPlayer.Builder(this, sonaRenderersFactory(this, spectrum = true))
             .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
             // So the player hears the device's volume, for pausing when it is turned all the way down.

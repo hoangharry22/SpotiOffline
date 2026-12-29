@@ -74,6 +74,16 @@ class MusicViewModel @Inject constructor(
     /** How far the Library's row of tabs is scrolled sideways. */
     val libraryChipScroll = androidx.compose.foundation.ScrollState(0)
 
+    /** Whether the full player shows the visualizer; remembered across launches. */
+    val visualizerEnabled = object : androidx.compose.runtime.MutableState<Boolean> {
+        private val state = androidx.compose.runtime.mutableStateOf(prefs.getBoolean("visualizer", true))
+        override var value: Boolean
+            get() = state.value
+            set(v) { state.value = v; prefs.edit().putBoolean("visualizer", v).apply() }
+        override fun component1() = value
+        override fun component2(): (Boolean) -> Unit = { value = it }
+    }
+
     /** Where each Library list was scrolled to - by tab and layout - so coming back lands on the same spot. */
     private val libraryScroll = mutableMapOf<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
     fun libraryScrollState(key: String) = libraryScroll.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }

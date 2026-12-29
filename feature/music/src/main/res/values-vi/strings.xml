@@ -142,4 +142,5 @@
     </plurals>
     <string name="back_to_top">Lên đầu trang</string>
     <string name="back_to_now_playing">Về bài đang phát</string>
+    <string name="visualizer">Hiệu ứng nhạc</string>
 </resources>

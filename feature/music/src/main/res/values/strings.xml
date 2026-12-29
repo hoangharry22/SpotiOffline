@@ -152,4 +152,5 @@
     </plurals>
     <string name="back_to_top">Back to top</string>
     <string name="back_to_now_playing">Back to now playing</string>
+    <string name="visualizer">Visualizer</string>
 </resources>

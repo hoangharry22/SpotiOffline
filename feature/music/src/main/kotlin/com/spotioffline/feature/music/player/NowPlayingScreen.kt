@@ -1,5 +1,11 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -114,11 +120,33 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         }
 
         Spacer(Modifier.weight(1f))
+        val visualizer by vm.visualizerEnabled
+        val spectrum = rememberSpectrum(running = visualizer && state.isPlaying)
+        // The bars and the glow take the cover's colour, lifted so they read on the dark background.
+        val glow = lerp(tint, Color.White, 0.35f)
         CoverImage(
             track.coverArtUri,
             Modifier
-                .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth(if (visualizer) 0.9f else 1f)
                 .aspectRatio(1f)
+                .graphicsLayer {
+                    val beat = 1f + spectrum.pulse * 0.05f
+                    scaleX = beat
+                    scaleY = beat
+                }
+                .drawBehind {
+                    val pulse = spectrum.pulse
+                    if (pulse > 0.01f) {
+                        val spread = 10.dp.toPx()
+                        drawRoundRect(
+                            glow.copy(alpha = 0.25f + 0.4f * pulse),
+                            topLeft = Offset(-spread, -spread),
+                            size = Size(size.width + 2 * spread, size.height + 2 * spread),
+                            cornerRadius = CornerRadius(14.dp.toPx()),
+                        )
+                    }
+                }
                 .graphicsLayer {
                     translationX = swipe.value
                     alpha = 1f - (abs(swipe.value) / 900f).coerceIn(0f, 0.6f)
@@ -140,6 +168,10 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 },
             cornerRadius = 8.dp,
         )
+        if (visualizer) {
+            Spacer(Modifier.height(20.dp))
+            SpectrumBars(spectrum, glow, Modifier.fillMaxWidth().height(44.dp))
+        }
         Spacer(Modifier.weight(1f))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,6 +221,9 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             SpotiIconButton(SpotiIcons.Lyrics, stringResource(R.string.lyrics), onOpenLyrics)
+            Spacer(Modifier.weight(1f))
+            var visualizerOn by vm.visualizerEnabled
+            SpotiIconButton(SpotiIcons.Visualizer, stringResource(R.string.visualizer), { visualizerOn = !visualizerOn }, active = visualizerOn)
             Spacer(Modifier.weight(1f))
             SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
         }
