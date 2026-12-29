@@ -1,5 +1,6 @@
 package com.spotioffline.feature.music.detail
 
+import com.spotioffline.core.model.toStorageKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -92,6 +93,8 @@ fun CollectionScreen(
     val scope = rememberCoroutineScope()
     val showsBackToTop = rememberShowsBackToTop(listState)
     val isPlayingThis = state.isPlaying && parent != null && state.parent == parent
+    val progresses by vm.playback.listProgresses.collectAsStateWithLifecycle()
+    val tracksById by vm.library.tracksById.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = bottomPadding) {
@@ -116,6 +119,14 @@ fun CollectionScreen(
                         headerActions()
                     },
                 )
+            }
+            // A list left part way, and not the one playing now, offers to be taken up again where it stopped.
+            if (parent != null && state.parent != parent) {
+                val progress = progresses[parent.toStorageKey()]
+                val track = progress?.let { tracksById[it.currentTrackId] }
+                if (progress != null && track != null) {
+                    item(key = "continue") { ContinueCard(track, progress.positionMs) { vm.playback.resumeList(parent) } }
+                }
             }
             if (tracks == null) {
                 items(6) { TrackRowPlaceholder() }
@@ -156,3 +167,35 @@ fun CollectionScreen(
         )
     }
 }
+
+/** Where a list was left: the song part way through and how far, with a button that takes it up again just there. */
+@Composable
+private fun ContinueCard(track: Track, positionMs: Long, onContinue: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(SpotiTheme.colors.surfaceHighlight)
+            .clickable(onClick = onContinue)
+            .padding(10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        com.spotioffline.core.ui.component.CoverImage(track.coverArtUri, Modifier.size(48.dp))
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(stringResource(R.string.continue_list), style = SpotiTheme.type.caption, color = SpotiTheme.colors.accent)
+            Text(track.title, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(
+                "${clock(positionMs)} / ${clock(track.durationMs)}",
+                style = SpotiTheme.type.caption,
+                color = SpotiTheme.colors.textSecondary,
+            )
+        }
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(SpotiTheme.colors.accent),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(SpotiIcons.Play, stringResource(R.string.continue_list), Modifier.size(22.dp), tint = SpotiTheme.colors.onAccent)
+        }
+    }
+}
+
+private fun clock(ms: Long): String = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }

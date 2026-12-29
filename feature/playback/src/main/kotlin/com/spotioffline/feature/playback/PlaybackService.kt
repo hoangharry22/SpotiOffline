@@ -182,11 +182,22 @@ class PlaybackService : MediaSessionService() {
     /** Set by [PlaybackSessionCommands.dealOnShuffleCommand]: the next turning on of shuffle deals afresh. */
     private var dealOnShuffle = false
 
+    /** Set by [PlaybackSessionCommands.orderNextQueueCommand]: the shuffle order for the next queue of its size. */
+    private var orderNextQueue: IntArray? = null
+
     private val playerListener = object : Player.Listener {
         // Every way of turning shuffle on - the player, the notification, another controller - arrives
         // here. Left alone, the queue plays the order it was dealt when it was set, the same one each
         // time shuffle comes back on. When the user reshuffles each time, a new order is dealt from the
         // track playing instead, as all three reference players do.
+        // A list taken up again is put back in the order it played in, once its queue is on the player.
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            val order = orderNextQueue ?: return
+            if (order.size != exoPlayer.mediaItemCount) return
+            orderNextQueue = null
+            exoPlayer.setShuffleOrder(QueueShuffleOrder.of(order, ::dealShuffle))
+        }
+
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             if (shuffleModeEnabled && (shuffleSettings.reshuffleEachTime.value || dealOnShuffle)) {
                 dealOnShuffle = false
@@ -348,6 +359,7 @@ class PlaybackService : MediaSessionService() {
                 .add(PlaybackSessionCommands.toggleFavoriteCommand)
                 .add(PlaybackSessionCommands.toggleShuffleCommand)
                 .add(PlaybackSessionCommands.dealOnShuffleCommand)
+                .add(PlaybackSessionCommands.orderNextQueueCommand)
                 .add(PlaybackSessionCommands.toggleRepeatModeCommand)
                 .add(PlaybackSessionCommands.playNextCommand)
                 .add(PlaybackSessionCommands.addToQueueCommand)
@@ -378,6 +390,7 @@ class PlaybackService : MediaSessionService() {
 
                 PlaybackSessionCommands.ACTION_TOGGLE_SHUFFLE -> toggleShuffle()
                 PlaybackSessionCommands.ACTION_DEAL_ON_SHUFFLE -> dealOnShuffle = true
+                PlaybackSessionCommands.ACTION_ORDER_NEXT_QUEUE -> orderNextQueue = args.getIntArray(PlaybackSessionCommands.EXTRA_SHUFFLE_ORDER)
 
                 PlaybackSessionCommands.ACTION_TOGGLE_REPEAT_MODE -> toggleRepeatMode()
 

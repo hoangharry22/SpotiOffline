@@ -184,4 +184,5 @@
     <string name="add_songs_search">Tìm bài hát</string>
     <string name="add_songs_already">Đã có trong playlist</string>
     <string name="add_songs_count">Thêm %1$d bài</string>
+    <string name="continue_list">Phát tiếp từ chỗ đã dừng</string>
 </resources>

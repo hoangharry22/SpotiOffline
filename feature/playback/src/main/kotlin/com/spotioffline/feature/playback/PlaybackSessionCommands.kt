@@ -14,6 +14,7 @@ internal object PlaybackSessionCommands {
     const val ACTION_TOGGLE_FAVORITE = "TOGGLE_FAVORITE"
     const val ACTION_TOGGLE_SHUFFLE = "TOGGLE_SHUFFLE"
     const val ACTION_DEAL_ON_SHUFFLE = "DEAL_ON_SHUFFLE"
+    const val ACTION_ORDER_NEXT_QUEUE = "ORDER_NEXT_QUEUE"
     const val ACTION_TOGGLE_REPEAT_MODE = "TOGGLE_REPEAT_MODE"
     const val ACTION_PLAY_NEXT = "PLAY_NEXT"
     const val ACTION_ADD_TO_QUEUE = "ADD_TO_QUEUE"
@@ -55,6 +56,9 @@ internal object PlaybackSessionCommands {
 
     /** Has the next turning on of shuffle deal a fresh order from the playing song, whatever the settings say. */
     val dealOnShuffleCommand = SessionCommand(ACTION_DEAL_ON_SHUFFLE, Bundle.EMPTY)
+
+    /** Has the next queue set on the player - one of as many songs - shuffle in the order [EXTRA_SHUFFLE_ORDER] gives. */
+    val orderNextQueueCommand = SessionCommand(ACTION_ORDER_NEXT_QUEUE, Bundle.EMPTY)
     val toggleRepeatModeCommand = SessionCommand(ACTION_TOGGLE_REPEAT_MODE, Bundle.EMPTY)
     val playNextCommand = SessionCommand(ACTION_PLAY_NEXT, Bundle.EMPTY)
     val addToQueueCommand = SessionCommand(ACTION_ADD_TO_QUEUE, Bundle.EMPTY)

@@ -77,6 +77,7 @@ class PlaybackController @Inject constructor(
     private val repeatCounter: RepeatCounter,
     private val tasteSignals: TasteSignals,
     private val playbackPlayhead: PlaybackPlayhead,
+    private val listProgress: ListProgressStore,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -94,6 +95,15 @@ class PlaybackController @Inject constructor(
     // Read from the setting rather than held only in memory, so a queue restored on a cold start is
     // still playing from the collection it was started from.
     @Volatile private var storedParent: PlaybackParent? = playbackSettings.playbackParent.value
+
+    /**
+     * The list the player's queue is from, as far as keeping its progress goes: changed the moment a new list is
+     * started, so a queue is never saved under the list it is replacing - [storedParent] follows only once stored.
+     */
+    private var listParent: PlaybackParent? = storedParent
+
+    /** Every list left part way, by its parent's storage key - what offers to take one up again. */
+    val listProgresses: StateFlow<Map<String, ListProgress>> get() = listProgress.all
 
     private val hasRestoredQueue = AtomicBoolean(false)
 
@@ -268,6 +278,7 @@ class PlaybackController @Inject constructor(
     ) {
         val mediaController = controller ?: return
         persistQueueState(mediaController)
+        listParent = parent
         scope.launch { playbackSettings.setPlaybackParent(parent) }
         startQueue(mediaController, tracks.map { it.toMediaItem(parent) }, startIndex, startPositionMs, shuffled)
     }
@@ -345,6 +356,7 @@ class PlaybackController @Inject constructor(
         val before = if (at >= 0) items.subList(0, at) else emptyList()
         val after = if (at >= 0) items.subList(at + 1, items.size) else items
         persistQueueState(mediaController)
+        listParent = parent
         scope.launch { playbackSettings.setPlaybackParent(parent) }
         // Custom commands run at once, ahead of the player commands below, so this is in place when shuffle comes on.
         mediaController.sendCustomCommand(PlaybackSessionCommands.dealOnShuffleCommand, Bundle.EMPTY)
@@ -358,6 +370,65 @@ class PlaybackController @Inject constructor(
         if (mediaController.shuffleModeEnabled) mediaController.shuffleModeEnabled = false
         setShuffleEnabled(true)
         return true
+    }
+
+    /**
+     * Takes [parent] up again where it was left: its queue as it was, in the order it played, and the song left part way
+     * from the moment it stopped. Where songs of it have gone since, the rest play on in the list's own order from that
+     * song; where that song itself is gone, there is nothing to take up and its progress is forgotten.
+     */
+    fun resumeList(parent: PlaybackParent) {
+        val saved = listProgress.get(parent) ?: return
+        val mediaController = controller ?: return
+        scope.launch {
+            val byId = repository.tracksByIds(saved.trackIds).associateBy { it.id }
+            val tracks = saved.trackIds.mapNotNull(byId::get)
+            val whole = tracks.size == saved.trackIds.size
+            val start = if (whole) saved.currentIndex else tracks.indexOfFirst { it.id == saved.currentTrackId }
+            if (start < 0) {
+                listProgress.remove(parent)
+                return@launch
+            }
+            leaveListenedVideo(mediaController)
+            persistQueueState(mediaController)
+            listParent = parent
+            scope.launch { playbackSettings.setPlaybackParent(parent) }
+            val shuffle = whole && saved.shuffled
+            if (shuffle) {
+                // Sent ahead of the queue, as custom commands overtake player commands: the player takes the order once
+                // the queue it fits arrives.
+                val args = Bundle().apply { putIntArray(PlaybackSessionCommands.EXTRA_SHUFFLE_ORDER, saved.shuffleOrder.toIntArray()) }
+                mediaController.sendCustomCommand(PlaybackSessionCommands.orderNextQueueCommand, args)
+            }
+            if (shuffle != mediaController.shuffleModeEnabled) setShuffleEnabled(shuffle)
+            startItems(mediaController, tracks.map { it.toMediaItem(parent) }, start, saved.positionMs, speed = 1f)
+        }
+    }
+
+    /**
+     * Keeps where the list playing is - or, once its last song has played out, forgets it: a list heard to the end has
+     * nothing to take up again.
+     */
+    private fun keepListProgress(mediaController: MediaController, timeline: Timeline, position: Long) {
+        val parent = listParent ?: return
+        val window = Timeline.Window()
+        val ids = (0 until timeline.windowCount).map { timeline.getWindow(it, window).mediaItem.mediaId.toLongOrNull() ?: return }
+        val current = mediaController.currentMediaItemIndex
+        if (current !in ids.indices) return
+        val order = ArrayList<Int>(ids.size)
+        var index = timeline.getFirstWindowIndex(true)
+        while (index != C.INDEX_UNSET) {
+            order += index
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+        }
+        val isLast = timeline.getNextWindowIndex(current, Player.REPEAT_MODE_OFF, mediaController.shuffleModeEnabled) == C.INDEX_UNSET
+        val duration = mediaController.duration
+        val playedOut = mediaController.playbackState == Player.STATE_ENDED || (duration > 0 && position >= duration - LIST_END_SLACK_MS)
+        if (isLast && playedOut) {
+            listProgress.remove(parent)
+        } else {
+            listProgress.put(parent, ListProgress(ids, order, mediaController.shuffleModeEnabled, current, position, System.currentTimeMillis()))
+        }
     }
 
     /**
@@ -687,6 +758,7 @@ class PlaybackController @Inject constructor(
             )
         }
         if (items.isEmpty()) return null
+        keepListProgress(mediaController, timeline, position)
         return scope.launch(Dispatchers.IO) { queueItemDao.resetQueue(items) }
     }
 
@@ -770,3 +842,6 @@ class PlaybackController @Inject constructor(
     }
 
 }
+
+/** A list's last song this near its end counts as played out: the list was heard to the end. */
+private const val LIST_END_SLACK_MS = 3_000L
