@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import com.spotioffline.feature.playback.AudioSpectrum
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.pow
@@ -150,8 +151,9 @@ fun Modifier.coverHalo(state: SpectrumState, color: Color, visible: () -> Float)
 }
 
 /**
- * The bands as soft layered waves opening up and down from the middle line, low notes on the left; the halves sway
- * a little out of step, and the ends taper to the line. At rest it is a thin line.
+ * The bands as soft layered waves opening up and down from the middle line: the bass in the middle, where the wave is
+ * fullest, the highs out towards the ends, which taper to the line. The halves sway a little out of step. At rest it
+ * is a thin line.
  */
 @Composable
 fun SpectrumWave(state: SpectrumState, color: Color, modifier: Modifier = Modifier) {
@@ -170,15 +172,17 @@ fun SpectrumWave(state: SpectrumState, color: Color, modifier: Modifier = Modifi
         for (layer in 0 until 3) {
             for (s in 0..steps) {
                 val u = s.toFloat() / steps
-                val f = u * (bands.size - 1)
+                // Mirrored: the middle is the bass, which moves most, and the tapered ends the highs.
+                val f = abs(u - 0.5f) * 2f * (bands.size - 1)
                 val i = f.toInt().coerceAtMost(bands.size - 2)
-                val v = bands[i] + (bands[i + 1] - bands[i]) * (f - i)
+                // Raised to a power, as the bars are, so a quiet stretch sits low and each hit swells well out.
+                val v = (bands[i] + (bands[i + 1] - bands[i]) * (f - i)).pow(1.6f)
                 // Floored at 0: sin(π) comes out a hair below it, and a fractional power of that is NaN.
                 val taper = sin(PI.toFloat() * u).coerceAtLeast(0f).pow(0.6f)
                 val a = v * half * (1f - layer * 0.22f) * taper
                 xs[s] = size.width * u
-                tops[s] = mid - rest - a * (0.65f + 0.35f * sin(u * 7f + t * (1.6f + layer * 0.7f) + layer * 2f))
-                bottoms[s] = mid + rest + a * (0.65f + 0.35f * sin(u * 7f + t * (1.4f + layer * 0.6f) + layer * 2f + 1.3f))
+                tops[s] = mid - rest - a * (0.85f + 0.15f * sin(u * 7f + t * (1.6f + layer * 0.7f) + layer * 2f))
+                bottoms[s] = mid + rest + a * (0.85f + 0.15f * sin(u * 7f + t * (1.4f + layer * 0.6f) + layer * 2f + 1.3f))
             }
             path.reset()
             path.moveTo(xs[0], tops[0])
