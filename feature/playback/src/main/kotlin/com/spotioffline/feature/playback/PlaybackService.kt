@@ -179,13 +179,17 @@ class PlaybackService : MediaSessionService() {
     // Whether the notification was swiped away since playback last started - see onUpdateNotification.
     private var isNotificationDismissed = false
 
+    /** Set by [PlaybackSessionCommands.dealOnShuffleCommand]: the next turning on of shuffle deals afresh. */
+    private var dealOnShuffle = false
+
     private val playerListener = object : Player.Listener {
         // Every way of turning shuffle on - the player, the notification, another controller - arrives
         // here. Left alone, the queue plays the order it was dealt when it was set, the same one each
         // time shuffle comes back on. When the user reshuffles each time, a new order is dealt from the
         // track playing instead, as all three reference players do.
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-            if (shuffleModeEnabled && shuffleSettings.reshuffleEachTime.value) {
+            if (shuffleModeEnabled && (shuffleSettings.reshuffleEachTime.value || dealOnShuffle)) {
+                dealOnShuffle = false
                 arrivingQueue = null
                 exoPlayer.setShuffleOrder(
                     QueueShuffleOrder.startingFrom(exoPlayer.mediaItemCount, exoPlayer.currentMediaItemIndex, ::dealShuffle),
@@ -343,6 +347,7 @@ class PlaybackService : MediaSessionService() {
                 .buildUpon()
                 .add(PlaybackSessionCommands.toggleFavoriteCommand)
                 .add(PlaybackSessionCommands.toggleShuffleCommand)
+                .add(PlaybackSessionCommands.dealOnShuffleCommand)
                 .add(PlaybackSessionCommands.toggleRepeatModeCommand)
                 .add(PlaybackSessionCommands.playNextCommand)
                 .add(PlaybackSessionCommands.addToQueueCommand)
@@ -372,6 +377,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackSessionCommands.ACTION_TOGGLE_FAVORITE -> toggleFavorite()
 
                 PlaybackSessionCommands.ACTION_TOGGLE_SHUFFLE -> toggleShuffle()
+                PlaybackSessionCommands.ACTION_DEAL_ON_SHUFFLE -> dealOnShuffle = true
 
                 PlaybackSessionCommands.ACTION_TOGGLE_REPEAT_MODE -> toggleRepeatMode()
 

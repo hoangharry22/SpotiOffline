@@ -346,6 +346,8 @@ class PlaybackController @Inject constructor(
         val after = if (at >= 0) items.subList(at + 1, items.size) else items
         persistQueueState(mediaController)
         scope.launch { playbackSettings.setPlaybackParent(parent) }
+        // Custom commands run at once, ahead of the player commands below, so this is in place when shuffle comes on.
+        mediaController.sendCustomCommand(PlaybackSessionCommands.dealOnShuffleCommand, Bundle.EMPTY)
         // Everything but the playing song goes, and the list comes in around it: the song itself is never touched.
         val current = mediaController.currentMediaItemIndex
         if (current + 1 < mediaController.mediaItemCount) mediaController.removeMediaItems(current + 1, mediaController.mediaItemCount)
