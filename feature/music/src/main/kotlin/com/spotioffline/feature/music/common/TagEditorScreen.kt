@@ -82,6 +82,8 @@ fun TagEditorScreen(vm: MusicViewModel, track: Track, onClose: () -> Unit) {
     }
     BackHandler(onBack = onClose)
 
+    val coverFailed = stringResource(R.string.cover_unreadable)
+    val coverSmall = stringResource(R.string.cover_small)
     val saved = stringResource(R.string.tags_saved)
     val failed = stringResource(R.string.tags_save_failed)
     fun write() {
@@ -98,9 +100,16 @@ fun TagEditorScreen(vm: MusicViewModel, track: Track, onClose: () -> Unit) {
     }
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val data = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return@rememberLauncherForActivityResult
-        cover = NewCover(data, context.contentResolver.getType(uri) ?: "image/jpeg")
-        coverPreview = data
+        scope.launch {
+            val picked = preparedCover(context, uri)
+            if (picked == null) {
+                Toast.makeText(context, coverFailed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (picked.isSmall) Toast.makeText(context, coverSmall, Toast.LENGTH_LONG).show()
+            cover = picked.cover
+            coverPreview = picked.cover.data
+        }
     }
 
     Column(Modifier.fillMaxSize().background(SpotiTheme.colors.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
@@ -227,3 +236,41 @@ private fun TagField(
         )
     }
 }
+
+/** The side a new cover is made, in pixels: sharp on a phone's screen, a few hundred kilobytes in the file. */
+private const val COVER_SIDE = 640
+
+/** A picture smaller than this on its short side is still taken, with a warning that it may look blurred. */
+private const val SMALL_COVER_SIDE = 300
+
+private class PreparedCover(val cover: NewCover, val isSmall: Boolean)
+
+/**
+ * The picture at [uri] made into a cover: its middle square, no larger than [COVER_SIDE] a side, as a JPEG - so a photo
+ * straight from the camera does not swell the song's file by megabytes. Null where it cannot be read as a picture.
+ */
+private suspend fun preparedCover(context: android.content.Context, uri: android.net.Uri): PreparedCover? =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val resolver = context.contentResolver
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+            val shortSide = minOf(bounds.outWidth, bounds.outHeight)
+            if (shortSide <= 0) return@runCatching null
+            // Decoded no larger than needed: a 4000-pixel photo is never held whole.
+            var sample = 1
+            while (shortSide / (sample * 2) >= COVER_SIDE) sample *= 2
+            val decoded = resolver.openInputStream(uri)?.use {
+                android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return@runCatching null
+            val side = minOf(decoded.width, decoded.height)
+            val square = android.graphics.Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+            val target = minOf(side, COVER_SIDE)
+            val scaled = if (target == side) square else android.graphics.Bitmap.createScaledBitmap(square, target, target, true)
+            val bytes = java.io.ByteArrayOutputStream().use { out ->
+                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+                out.toByteArray()
+            }
+            PreparedCover(NewCover(bytes, "image/jpeg"), isSmall = shortSide < SMALL_COVER_SIDE)
+        }.getOrNull()
+    }

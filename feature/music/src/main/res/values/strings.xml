@@ -187,4 +187,6 @@
     <string name="tags_saved">Song info saved</string>
     <string name="tags_save_failed">Couldn\'t save the song info</string>
     <string name="tags_unreadable">This file\'s info can\'t be read</string>
+    <string name="cover_small">This picture is small and may look blurred</string>
+    <string name="cover_unreadable">Couldn't read this picture</string>
 </resources>
