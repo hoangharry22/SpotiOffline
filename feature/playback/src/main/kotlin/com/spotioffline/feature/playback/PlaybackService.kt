@@ -573,7 +573,7 @@ class PlaybackService : MediaSessionService() {
         // As the session's player has them - next hidden while a track repeats - not as the player it wraps has them.
         val takesNextsPlace = !forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT)
         mediaSession.setMediaButtonPreferences(
-            listOf(buildRepeatCommandButton(takesNextsPlace), buildShuffleCommandButton(), buildFavoriteCommandButton()),
+            listOf(buildRepeatCommandButton(takesNextsPlace), buildShuffleCommandButton()),
         )
     }
 

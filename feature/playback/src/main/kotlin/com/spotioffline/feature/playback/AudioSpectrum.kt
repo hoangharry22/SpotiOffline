@@ -62,7 +62,8 @@ object AudioSpectrum {
 
     internal fun onBuffer(buffer: ByteBuffer, timeUs: Long, format: Format?) {
         if (!enabled || format == null) return
-        if (timeUs == lastTimeUs || (timeUs > lastTimeUs && timeUs - lastTimeUs < 16_000)) return
+        // About 60 frames a second is plenty. (No frame yet: nothing to compare with - subtracting from MIN_VALUE overflows.)
+        if (lastTimeUs != Long.MIN_VALUE && timeUs >= lastTimeUs && timeUs - lastTimeUs < 16_000) return
         val channels = format.channelCount.takeIf { it > 0 } ?: return
         val rate = format.sampleRate.takeIf { it > 0 } ?: return
         val bytes = when (format.pcmEncoding) {
