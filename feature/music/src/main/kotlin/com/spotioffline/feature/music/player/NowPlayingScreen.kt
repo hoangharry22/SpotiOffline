@@ -1,5 +1,6 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
@@ -157,7 +158,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         val ring = visualizer && style == VisualizerStyle.Ring
         if (ring) {
             // A record: the round cover turns while the music plays, inside a ring of rays.
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).then(swipeToSkip), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).coverHalo(spectrum, tint) { glowShown }.then(swipeToSkip), contentAlignment = Alignment.Center) {
                 SpectrumRing(spectrum, glow, RING_COVER, Modifier.matchParentSize())
                 Box(
                     Modifier
@@ -177,8 +178,10 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 track.coverArtUri,
                 Modifier
                     .align(Alignment.CenterHorizontally)
-                    .fillMaxWidth(if (visualizer) 0.9f else 1f)
+                    // Smaller under the visualizer, leaving the wave and bars room to reach high.
+                    .fillMaxWidth(if (visualizer) 0.8f else 1f)
                     .aspectRatio(1f)
+                    .coverHalo(spectrum, tint) { glowShown }
                     .then(swipeToSkip),
                 cornerRadius = 8.dp,
             )
@@ -191,8 +194,17 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 enter = androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.fadeOut(),
             ) {
-                if (style == VisualizerStyle.Wave) SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().height(56.dp))
-                else SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().height(64.dp))
+                if (style == VisualizerStyle.Wave) {
+                    // Edge to edge: out past the screen's side padding.
+                    SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().layout { measurable, constraints ->
+                        val pad = 24.dp.roundToPx()
+                        val wide = constraints.maxWidth + 2 * pad
+                        val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(-pad, 0) }
+                    }.height(96.dp))
+                } else {
+                    SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().height(96.dp))
+                }
             }
         }
 
