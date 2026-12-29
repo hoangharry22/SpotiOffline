@@ -33,6 +33,8 @@ class MusicActions(val navigate: (Route) -> Unit) {
     var newPlaylist by mutableStateOf<List<Track>?>(null)
     var renaming by mutableStateOf<Playlist?>(null)
     var deleting by mutableStateOf<Playlist?>(null)
+    /** The song whose tags are being edited. */
+    var editingTags by mutableStateOf<Track?>(null)
 
     fun openTrackOptions(track: Track, fromPlaylistId: Long? = null) {
         trackOptions = track to fromPlaylistId
@@ -77,9 +79,13 @@ fun MusicActionsHost(vm: MusicViewModel, actions: MusicActions) {
                 }
                 add(SheetOption(stringResource(R.string.action_go_to_album), SpotiIcons.Album, { actions.navigate(Route.Album(track.albumId)) }))
                 add(SheetOption(stringResource(R.string.action_go_to_artist), SpotiIcons.Artist, { actions.navigate(Route.Artist(track.artistId)) }))
+                // Last, as the one that changes the file itself.
+                if (vm.tagEditor.canEdit(track)) add(SheetOption(stringResource(R.string.action_edit_tags), SpotiIcons.Edit, { actions.editingTags = track }))
             },
         )
     }
+
+    actions.editingTags?.let { track -> TagEditorScreen(vm, track, onClose = { actions.editingTags = null }) }
 
     actions.addToPlaylist?.let { tracks ->
         val editable = playlists.filter { !it.isBuiltIn }

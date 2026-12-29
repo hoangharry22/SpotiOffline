@@ -171,4 +171,20 @@
     <string name="settings_excluded_none">None. Long-press a folder in Library to skip it</string>
     <string name="settings_excluded_summary">Not scanned. Tap × to bring a folder back</string>
     <string name="include_folder">Bring back</string>
+    <string name="action_edit_tags">Edit song info</string>
+    <string name="edit_tags_title">Edit info</string>
+    <string name="change_cover">Change cover</string>
+    <string name="tag_title">Title</string>
+    <string name="tag_artist">Artist</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_composer">Composer</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_year">Year</string>
+    <string name="tag_track_number">Track no.</string>
+    <string name="tag_disc_number">Disc no.</string>
+    <string name="tag_lyrics">Lyrics</string>
+    <string name="tags_restore">Restore as it was</string>
+    <string name="tags_saved">Song info saved</string>
+    <string name="tags_save_failed">Couldn\'t save the song info</string>
+    <string name="tags_unreadable">This file\'s info can\'t be read</string>
 </resources>

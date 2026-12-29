@@ -161,4 +161,20 @@
     <string name="settings_excluded_none">Chưa có. Giữ một thư mục trong Thư viện để bỏ qua</string>
     <string name="settings_excluded_summary">Không được quét. Bấm × để quét lại thư mục</string>
     <string name="include_folder">Quét lại thư mục</string>
+    <string name="action_edit_tags">Sửa thông tin bài hát</string>
+    <string name="edit_tags_title">Sửa thông tin</string>
+    <string name="change_cover">Đổi ảnh bìa</string>
+    <string name="tag_title">Tên bài</string>
+    <string name="tag_artist">Nghệ sĩ</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_composer">Nhạc sĩ</string>
+    <string name="tag_genre">Thể loại</string>
+    <string name="tag_year">Năm</string>
+    <string name="tag_track_number">Bài số</string>
+    <string name="tag_disc_number">Đĩa số</string>
+    <string name="tag_lyrics">Lời bài hát</string>
+    <string name="tags_restore">Khôi phục như ban đầu</string>
+    <string name="tags_saved">Đã lưu thông tin bài hát</string>
+    <string name="tags_save_failed">Không lưu được thông tin bài hát</string>
+    <string name="tags_unreadable">Không đọc được thông tin của tệp này</string>
 </resources>

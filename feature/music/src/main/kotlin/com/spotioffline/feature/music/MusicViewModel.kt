@@ -40,19 +40,28 @@ class MusicViewModel @Inject constructor(
     val scanner: MediaScanner,
     private val librarySettings: com.spotioffline.core.datastore.LibrarySettings,
     private val lyricsReader: LyricsReader,
+    val tagEditor: com.spotioffline.feature.scanner.TagEditor,
     @dagger.hilt.android.qualifiers.ApplicationContext context: Context,
 ) : ViewModel() {
+
+    /** Counts the songs whose tags were saved here, so the playing song's lyrics are read again after its are. */
+    private val tagsSaved = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** Writes [tags] - and [cover], if new - into [track]'s file, then reads the library again. */
+    suspend fun saveTags(track: com.spotioffline.core.model.Track, tags: com.spotioffline.feature.scanner.EditableTags, cover: com.spotioffline.feature.scanner.NewCover?): Boolean =
+        tagEditor.write(track, tags, cover).also { if (it) tagsSaved.value++ }
 
     /** The playing song's lyrics, read from the device when the song changes. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val lyrics: StateFlow<LyricsState> = combine(
         playback.playbackState.map { it.currentTrackId }.distinctUntilChanged(),
         library.tracksById,
-    ) { id, byId -> id?.let(byId::get)?.path }
+        tagsSaved,
+    ) { id, byId, saves -> id?.let(byId::get)?.path?.let { it to saves } }
         .distinctUntilChanged()
         .transformLatest { path ->
             emit(LyricsState.Loading)
-            emit(path?.let { lyricsReader.read(it) }?.let(LyricsState::of) ?: LyricsState.None)
+            emit(path?.let { lyricsReader.read(it.first) }?.let(LyricsState::of) ?: LyricsState.None)
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
