@@ -41,25 +41,21 @@ fun rememberSpectrum(running: Boolean): SpectrumState {
         onDispose { AudioSpectrum.enabled = false }
     }
     LaunchedEffect(running) {
-        val raw = FloatArray(AudioSpectrum.BANDS)
-        var bass = 0f
-        var bassAverage = 0f
+        val raw = FloatArray(AudioSpectrum.BANDS + 1)
         while (true) {
             withFrameNanos { }
             if (running) AudioSpectrum.read(raw) else raw.fill(0f)
             var moving = false
-            for (i in raw.indices) {
+            for (i in state.bands.indices) {
                 val target = raw[i]
                 val current = state.bands[i]
-                state.bands[i] = current + (target - current) * (if (target > current) 0.6f else 0.12f)
+                state.bands[i] = current + (target - current) * (if (target > current) 0.85f else 0.3f)
                 if (state.bands[i] > 0.002f) moving = true
             }
-            val low = (state.bands[0] + state.bands[1] + state.bands[2] + state.bands[3]) / 4f
-            bass += (low - bass) * 0.5f
-            bassAverage += (bass - bassAverage) * 0.04f
-            // A hit is the bass rising over its own recent level, not merely being loud.
-            val hit = ((bass - bassAverage) * 4f).coerceIn(0f, 1f)
-            state.pulse += (hit - state.pulse) * (if (hit > state.pulse) 0.7f else 0.15f)
+            // The beat, worked out from the sound itself: jump straight up on a hit, then fall away quickly so
+            // each kick reads as its own pulse.
+            val hit = raw[AudioSpectrum.BANDS]
+            state.pulse = if (hit > state.pulse) hit else state.pulse * 0.8f
             state.frame++
             if (!running && !moving && state.pulse < 0.002f) break
         }

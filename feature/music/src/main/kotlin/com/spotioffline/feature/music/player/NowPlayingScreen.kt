@@ -131,7 +131,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 .fillMaxWidth(if (visualizer) 0.9f else 1f)
                 .aspectRatio(1f)
                 .graphicsLayer {
-                    val beat = 1f + spectrum.pulse * 0.05f
+                    val beat = 1f + spectrum.pulse * 0.08f
                     scaleX = beat
                     scaleY = beat
                 }
@@ -168,11 +168,17 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 },
             cornerRadius = 8.dp,
         )
-        if (visualizer) {
-            Spacer(Modifier.height(20.dp))
-            SpectrumBars(spectrum, glow, Modifier.fillMaxWidth().height(44.dp))
+        // The gap under the cover; while music plays the bars stand in its middle, as far from the cover as
+        // from the title.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedVisibility(
+                visualizer && state.isPlaying,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+            ) {
+                SpectrumBars(spectrum, glow, Modifier.fillMaxWidth().height(44.dp))
+            }
         }
-        Spacer(Modifier.weight(1f))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

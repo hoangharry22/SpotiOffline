@@ -30,7 +30,10 @@ object AudioSpectrum {
 
     /** Each worked-out frame and the moment of sound it belongs to, so what is drawn is what is heard. */
     private val times = LongArray(HISTORY)
-    private val frames = Array(HISTORY) { FloatArray(BANDS) }
+    private val frames = Array(HISTORY) { FloatArray(BANDS + 1) }
+    private val bandPeakDb = FloatArray(BANDS) { -20f }
+    private val bandFloorDb = FloatArray(BANDS) { -60f }
+    private var bassAverage = 0f
     private var count = 0
     private var next = 0
     private var lastTimeUs = Long.MIN_VALUE
@@ -42,7 +45,10 @@ object AudioSpectrum {
     private val re = FloatArray(FFT_SIZE)
     private val im = FloatArray(FFT_SIZE)
 
-    /** The band heard now, into [out]; zeros when nothing has been worked out for this moment. Returns whether any was. */
+    /**
+     * The sound heard now, into [out] ([BANDS] + 1 long): each band's level 0..1, then how hard a beat is hitting,
+     * 0..1. Zeros when nothing has been worked out for this moment. Returns whether any was.
+     */
     fun read(out: FloatArray): Boolean = synchronized(this) {
         val now = heardUs
         var best = -1
@@ -58,7 +64,7 @@ object AudioSpectrum {
 
     internal fun onPosition(positionUs: Long) { heardUs = positionUs }
 
-    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE }
+    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE; bassAverage = 0f }
 
     internal fun onBuffer(buffer: ByteBuffer, timeUs: Long, format: Format?) {
         if (!enabled || format == null) return
@@ -91,21 +97,38 @@ object AudioSpectrum {
         fft(re, im)
         val bands = FloatArray(BANDS)
         val binHz = rate.toFloat() / FFT_SIZE
-        val low = 40f
-        val high = minOf(16_000f, rate / 2f)
+        // Band edges spaced evenly on a log scale over the bins from ~43 Hz to 16 kHz, each band at least one bin
+        // wide, so the low bands - only a few bins apart - each have a bin of their own.
+        val lastBin = (minOf(16_000f, rate / 2f) / binHz).toInt().coerceAtMost(FFT_SIZE / 2)
+        var edge = 1
         for (band in 0 until BANDS) {
-            val from = low * (high / low).pow(band.toFloat() / BANDS)
-            val to = low * (high / low).pow((band + 1).toFloat() / BANDS)
-            val a = (from / binHz).toInt().coerceIn(1, FFT_SIZE / 2 - 1)
-            val z = (to / binHz).toInt().coerceIn(a + 1, FFT_SIZE / 2)
+            val a = edge
+            val z = maxOf(a + 1, lastBin.toFloat().pow((band + 1).toFloat() / BANDS).toInt()).coerceAtMost(FFT_SIZE / 2)
+            edge = z
             var peak = 0f
             for (k in a until z) peak = maxOf(peak, sqrt(re[k] * re[k] + im[k] * im[k]))
-            // Decibels, from a quiet -60 to full scale, then 0..1; highs lifted, since music carries less there.
-            val db = 20 * log10(peak / (FFT_SIZE / 4f) + 1e-9f) + 6 * band / BANDS.toFloat()
-            bands[band] = ((db + 60f) / 60f).coerceIn(0f, 1f)
+            val db = 20 * log10(peak / (FFT_SIZE / 4f) + 1e-9f)
+            // Each band measured against its own recent loudest and quietest, so a loud, dense mix - rock - still
+            // moves the whole height rather than sitting near the top.
+            bandPeakDb[band] = maxOf(db, bandPeakDb[band] - 0.25f)
+            bandFloorDb[band] = minOf(db, bandFloorDb[band] + 0.12f)
+            val range = maxOf(bandPeakDb[band] - bandFloorDb[band], 15f)
+            val relative = ((db - bandFloorDb[band]) / range).coerceIn(0f, 1f)
+            // Half how loud the band is, half how far over its recent level: a held bass note stands tall, and a
+            // hit on top of it still jumps.
+            val absolute = ((db + 6 * band / BANDS.toFloat() + 50f) / 50f).coerceIn(0f, 1f)
+            bands[band] = 0.5f * absolute + 0.5f * relative
         }
+        // The beat: the energy of the bass - about 40 to 170 Hz, kick drum and bass guitar - jumping over its average
+        // of the last third of a second.
+        var bassEnergy = 0f
+        for (k in 1..(170f / binHz).toInt().coerceAtLeast(1)) bassEnergy += re[k] * re[k] + im[k] * im[k]
+        val ratio = if (bassAverage > 0f) bassEnergy / bassAverage else 1f
+        bassAverage = if (bassAverage == 0f) bassEnergy else bassAverage + (bassEnergy - bassAverage) * 0.08f
+        val beat = ((ratio - 1.2f) / 0.8f).coerceIn(0f, 1f)
         synchronized(this) {
             bands.copyInto(this.frames[next])
+            this.frames[next][BANDS] = beat
             times[next] = timeUs
             next = (next + 1) % HISTORY
             if (count < HISTORY) count++
