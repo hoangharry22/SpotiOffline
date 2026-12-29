@@ -104,7 +104,7 @@ class TagEditor @Inject constructor(
 
     /**
      * Writes [tags] - and [cover], when there is a new one - into [track]'s file, keeping every other tag it has, then has
-     * the library read the file again so the change shows in every list. Returns whether the file was written.
+     * the library scan every file again so the change shows in every list. Returns whether the file was written.
      */
     suspend fun write(track: Track, tags: EditableTags, cover: NewCover?): Boolean = withContext(Dispatchers.IO) {
         val extension = track.path.substringAfterLast('.', "tmp")
@@ -135,7 +135,9 @@ class TagEditor @Inject constructor(
             context.contentResolver.openOutputStream(uri, "wt")?.use { out -> copy.inputStream().use { it.copyTo(out) } }
                 ?: return@withContext false
             rescanFile(track.path)
-            runCatching { scanner.refresh() }
+            // The full rescan the library's button makes, not a MediaStore refresh: a song only found by walking
+            // storage, as one among ringtones, is read again only by a scan that walks it.
+            runCatching { scanner.rescan(force = true) }
             true
         } catch (e: Exception) {
             false
