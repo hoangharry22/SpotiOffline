@@ -1,5 +1,8 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import coil3.request.ImageRequest
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -124,8 +127,18 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         val spectrum = rememberSpectrum(running = visualizer && state.isPlaying)
         // The bars and the glow take the cover's colour, lifted so they read on the dark background.
         val glow = lerp(tint, Color.White, 0.35f)
+        // Decoded at a quarter over the size shown, so the beat's scaling up stays sharp instead of stretching it.
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+        val sharpCover = remember(track.coverArtUri) {
+            track.coverArtUri?.let { uri ->
+                val side = with(density) { (screenWidth * 1.25f).roundToPx() }.coerceAtMost(1600)
+                ImageRequest.Builder(context).data(uri).size(side, side).build()
+            }
+        }
         CoverImage(
-            track.coverArtUri,
+            sharpCover,
             Modifier
                 .align(Alignment.CenterHorizontally)
                 .fillMaxWidth(if (visualizer) 0.9f else 1f)

@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:datastore"))
     implementation(project(":core:ui"))
+    implementation(libs.coil.compose)
     implementation(project(":feature:playback"))
     implementation(project(":feature:scanner"))
 

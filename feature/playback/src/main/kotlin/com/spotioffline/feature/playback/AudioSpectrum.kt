@@ -25,6 +25,7 @@ object AudioSpectrum {
     const val BANDS = 32
     private const val FFT_SIZE = 1024
     private const val HISTORY = 48
+    private const val LOW_BINS = 16
 
     @Volatile var enabled = false
 
@@ -33,7 +34,12 @@ object AudioSpectrum {
     private val frames = Array(HISTORY) { FloatArray(BANDS + 1) }
     private val bandPeakDb = FloatArray(BANDS) { -20f }
     private val bandFloorDb = FloatArray(BANDS) { -60f }
-    private var bassAverage = 0f
+    private val previousLowDb = FloatArray(LOW_BINS + 1) { -120f }
+    private val olderLowDb = FloatArray(LOW_BINS + 1) { -120f }
+    /** The low end's sudden rise over the last half second or so, for telling a hit from the ordinary churn. */
+    private val recentFlux = FloatArray(20)
+    private var fluxAt = 0
+    private var lastBeatUs = Long.MIN_VALUE / 2
     private var count = 0
     private var next = 0
     private var lastTimeUs = Long.MIN_VALUE
@@ -50,7 +56,7 @@ object AudioSpectrum {
      * 0..1. Zeros when nothing has been worked out for this moment. Returns whether any was.
      */
     fun read(out: FloatArray): Boolean = synchronized(this) {
-        val now = heardUs
+        val now = heardNowUs()
         var best = -1
         var bestTime = Long.MIN_VALUE
         for (i in 0 until count) {
@@ -62,9 +68,26 @@ object AudioSpectrum {
         true
     }
 
-    internal fun onPosition(positionUs: Long) { heardUs = positionUs }
+    /**
+     * The player reads the speaker's position only about four times a second while playing music alone, so between
+     * readings it is carried forward by the clock - else what is drawn would stand still, then jump a quarter second.
+     */
+    internal fun onPosition(positionUs: Long) {
+        heardUs = positionUs
+        heardAtNanos = System.nanoTime()
+    }
 
-    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE; bassAverage = 0f }
+    @Volatile private var heardAtNanos = 0L
+
+    private fun heardNowUs(): Long {
+        val at = heardUs
+        if (at == C.TIME_UNSET) return at
+        // Never carried more than half a second: past that the player has stopped reading, so has stopped playing.
+        val sinceUs = ((System.nanoTime() - heardAtNanos) / 1000).coerceIn(0, 500_000)
+        return at + sinceUs
+    }
+
+    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE; lastBeatUs = Long.MIN_VALUE / 2; recentFlux.fill(0f); previousLowDb.fill(-120f); olderLowDb.fill(-120f) }
 
     internal fun onBuffer(buffer: ByteBuffer, timeUs: Long, format: Format?) {
         if (!enabled || format == null) return
@@ -119,13 +142,34 @@ object AudioSpectrum {
             val absolute = ((db + 6 * band / BANDS.toFloat() + 50f) / 50f).coerceIn(0f, 1f)
             bands[band] = 0.5f * absolute + 0.5f * relative
         }
-        // The beat: the energy of the bass - about 40 to 170 Hz, kick drum and bass guitar - jumping over its average
-        // of the last third of a second.
-        var bassEnergy = 0f
-        for (k in 1..(170f / binHz).toInt().coerceAtLeast(1)) bassEnergy += re[k] * re[k] + im[k] * im[k]
-        val ratio = if (bassAverage > 0f) bassEnergy / bassAverage else 1f
-        bassAverage = if (bassAverage == 0f) bassEnergy else bassAverage + (bassEnergy - bassAverage) * 0.08f
-        val beat = ((ratio - 1.2f) / 0.8f).coerceIn(0f, 1f)
+        // The beat, found as an onset: a drum hit makes the low end - about 40 to 300 Hz - suddenly louder bin by
+        // bin, while a held or swelling sound does not. That sudden rise (the spectral flux) is set against its own
+        // last half second, so it follows fast, even kicks as well as sparse ones, in quiet songs and loud ones.
+        val lowBins = (300f / binHz).toInt().coerceIn(2, LOW_BINS)
+        var flux = 0f
+        var lowEnergy = 0f
+        for (k in 1..lowBins) {
+            val power = re[k] * re[k] + im[k] * im[k]
+            lowEnergy += power
+            val db = 10 * log10(power / (FFT_SIZE / 4f).pow(2) + 1e-12f)
+            // Against the louder of the last two frames: a held note wavers a little from frame to frame as it
+            // falls across the window, which is no hit.
+            val rise = db - maxOf(previousLowDb[k], olderLowDb[k])
+            // The lowest bins - the kick's body - count double.
+            if (rise > 0f) flux += if (k <= 3) 2 * rise else rise
+            olderLowDb[k] = previousLowDb[k]
+            previousLowDb[k] = db
+        }
+        val lowDb = 10 * log10(lowEnergy / (FFT_SIZE / 4f).pow(2) + 1e-12f)
+        var mean = 0f
+        for (v in recentFlux) mean += v
+        mean /= recentFlux.size
+        recentFlux[fluxAt] = flux
+        fluxAt = (fluxAt + 1) % recentFlux.size
+        val threshold = maxOf(mean * 1.6f, 10f)
+        val isHit = flux > threshold && lowDb > -40f && timeUs - lastBeatUs > 110_000
+        if (isHit) lastBeatUs = timeUs
+        val beat = if (isHit) (0.55f + 0.45f * ((flux - threshold) / threshold)).coerceIn(0f, 1f) else 0f
         synchronized(this) {
             bands.copyInto(this.frames[next])
             this.frames[next][BANDS] = beat
