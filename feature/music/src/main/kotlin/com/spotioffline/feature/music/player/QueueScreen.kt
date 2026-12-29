@@ -199,7 +199,8 @@ private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
             if (isPlayed) {
                 SpotiIconButton(SpotiIcons.PlayNext, stringResource(R.string.action_play_next), onPlayNext)
             }
-            if (!isCurrent) {
+            // Played songs move by their Play next button instead.
+            if (!isCurrent && !isPlayed) {
                 Icon(SpotiIcons.DragHandle, null, tint = SpotiTheme.colors.textSecondary, modifier = handle().padding(16.dp))
             }
         }
