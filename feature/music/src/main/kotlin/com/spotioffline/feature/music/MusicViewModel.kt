@@ -84,6 +84,17 @@ class MusicViewModel @Inject constructor(
         override fun component2(): (Boolean) -> Unit = { value = it }
     }
 
+    /** Which look the visualizer has, when on; remembered across launches. */
+    val visualizerStyle = object : androidx.compose.runtime.MutableState<com.spotioffline.feature.music.player.VisualizerStyle> {
+        private val styles = com.spotioffline.feature.music.player.VisualizerStyle.entries
+        private val state = androidx.compose.runtime.mutableStateOf(styles.getOrElse(prefs.getInt("visualizer_style", 0)) { styles[0] })
+        override var value: com.spotioffline.feature.music.player.VisualizerStyle
+            get() = state.value
+            set(v) { state.value = v; prefs.edit().putInt("visualizer_style", v.ordinal).apply() }
+        override fun component1() = value
+        override fun component2(): (com.spotioffline.feature.music.player.VisualizerStyle) -> Unit = { value = it }
+    }
+
     /** Where each Library list was scrolled to - by tab and layout - so coming back lands on the same spot. */
     private val libraryScroll = mutableMapOf<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
     fun libraryScrollState(key: String) = libraryScroll.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }

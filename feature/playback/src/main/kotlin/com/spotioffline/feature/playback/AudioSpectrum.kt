@@ -25,17 +25,15 @@ object AudioSpectrum {
     const val BANDS = 32
     private const val FFT_SIZE = 1024
     private const val HISTORY = 48
+    private const val RANGE_DB = 30f
+    private const val PEAK_FALL_DB_PER_S = 3f
 
     @Volatile var enabled = false
-
-    /** Where in the song the player is, in milliseconds - set by the player's service, read on the main thread. */
-    @Volatile var mediaPositionMs: (() -> Long)? = null
 
     /** Each worked-out frame and the moment of sound it belongs to, so what is drawn is what is heard. */
     private val times = LongArray(HISTORY)
     private val frames = Array(HISTORY) { FloatArray(BANDS) }
     private val bandPeakDb = FloatArray(BANDS) { -20f }
-    private val bandFloorDb = FloatArray(BANDS) { -60f }
     private var count = 0
     private var next = 0
     private var lastTimeUs = Long.MIN_VALUE
@@ -80,7 +78,7 @@ object AudioSpectrum {
         return at + sinceUs
     }
 
-    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE }
+    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE; bandPeakDb.fill(-20f) }
 
     internal fun onBuffer(buffer: ByteBuffer, timeUs: Long, format: Format?) {
         if (!enabled || format == null) return
@@ -121,23 +119,19 @@ object AudioSpectrum {
             val a = edge
             val z = maxOf(a + 1, lastBin.toFloat().pow((band + 1).toFloat() / BANDS).toInt()).coerceAtMost(FFT_SIZE / 2)
             edge = z
-            var peak = 0f
-            for (k in a until z) peak = maxOf(peak, sqrt(re[k] * re[k] + im[k] * im[k]))
-            val db = 20 * log10(peak / (FFT_SIZE / 4f) + 1e-9f)
-            // Each band measured against its own recent loudest and quietest, so a loud, dense mix - rock - still
-            // moves the whole height rather than sitting near the top.
-            bandPeakDb[band] = maxOf(db, bandPeakDb[band] - 0.25f)
-            bandFloorDb[band] = minOf(db, bandFloorDb[band] + 0.12f)
-            val range = maxOf(bandPeakDb[band] - bandFloorDb[band], 15f)
-            val relative = ((db - bandFloorDb[band]) / range).coerceIn(0f, 1f)
-            // Half how loud the band is, half how far over its recent level: a held bass note stands tall, and a
-            // hit on top of it still jumps.
-            val absolute = ((db + 6 * band / BANDS.toFloat() + 50f) / 50f).coerceIn(0f, 1f)
-            bands[band] = 0.5f * absolute + 0.5f * relative
+            // The band's whole energy, not its loudest bin: steadier, and true to how loud the band sounds.
+            var energy = 0f
+            for (k in a until z) energy += re[k] * re[k] + im[k] * im[k]
+            val db = 10 * log10(energy / (FFT_SIZE / 4f).pow(2) + 1e-12f)
+            // Shown over the 30 dB under the band's recent loudest, which eases down a few decibels a second: a
+            // quiet song still fills the height, and a loud one keeps its rises and falls instead of sitting at the top.
+            bandPeakDb[band] = maxOf(db, bandPeakDb[band] - PEAK_FALL_DB_PER_S * frames / rate)
+            bands[band] = ((db - (bandPeakDb[band] - RANGE_DB)) / RANGE_DB).coerceIn(0f, 1f)
         }
         synchronized(this) {
             bands.copyInto(this.frames[next])
-            times[next] = timeUs
+            // The window's middle: the moment of sound it stands for.
+            times[next] = timeUs + frames * 500_000L / rate
             next = (next + 1) % HISTORY
             if (count < HISTORY) count++
             lastTimeUs = timeUs

@@ -153,4 +153,8 @@
     <string name="back_to_top">Back to top</string>
     <string name="back_to_now_playing">Back to now playing</string>
     <string name="visualizer">Visualizer</string>
+    <string name="visualizer_off">Visualizer off</string>
+    <string name="visualizer_wave">Soft wave</string>
+    <string name="visualizer_bars">Mirrored bars</string>
+    <string name="visualizer_ring">Ring</string>
 </resources>

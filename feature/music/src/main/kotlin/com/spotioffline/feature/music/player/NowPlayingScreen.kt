@@ -1,14 +1,14 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.draw.clip
+import com.spotioffline.core.ui.component.CoverShape
 import androidx.compose.runtime.LaunchedEffect
-import com.spotioffline.feature.playback.beat.BeatMaps
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import coil3.request.ImageRequest
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.animateColorAsState
@@ -80,6 +80,13 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
     // How far the player is pulled down; let go past a quarter of the screen and it shrinks to the mini player.
     val pull = remember { Animatable(0f) }
     var sleepOptionsOpen by remember { mutableStateOf(false) }
+    var visualizer by vm.visualizerEnabled
+    var style by vm.visualizerStyle
+    val showsVisualizer = visualizer && state.isPlaying
+    val spectrum = rememberSpectrum(running = showsVisualizer)
+    // The visualizer takes the cover's colour, lifted so it reads on the dark background.
+    val glow = lerp(tint, Color.White, 0.35f)
+    val glowShown by animateFloatAsState(if (visualizer) 1f else 0f, tween(600), label = "glowShown")
 
     Column(
         Modifier
@@ -105,6 +112,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             }
             .graphicsLayer { translationY = pull.value }
             .background(Brush.verticalGradient(0f to tint, 0.75f to Color(0xFF121212)))
+            .ambientGlow(spectrum, tint) { glowShown }
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp),
@@ -125,81 +133,66 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         }
 
         Spacer(Modifier.weight(1f))
-        val visualizer by vm.visualizerEnabled
-        // The song's beats, worked out in the background the first time it plays - and the next song's after.
-        val beatContext = LocalContext.current
-        val nextPath = state.queue.getOrNull(state.currentQueueIndex + 1)?.trackId?.let(tracksById::get)?.path
-        LaunchedEffect(track.path, visualizer) {
-            if (visualizer) BeatMaps.request(beatContext, track.path, nextPath)
-        }
-        val beatMap by BeatMaps.current.collectAsStateWithLifecycle()
-        val beats = beatMap?.takeIf { it.first == track.path }?.second
-        val spectrum = rememberSpectrum(running = visualizer && state.isPlaying, beats = beats)
-        // The bars and the glow take the cover's colour, lifted so they read on the dark background.
-        val glow = lerp(tint, Color.White, 0.35f)
-        // Decoded at a quarter over the size shown, so the beat's scaling up stays sharp instead of stretching it.
-        val context = LocalContext.current
-        val density = LocalDensity.current
-        val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-        val sharpCover = remember(track.coverArtUri) {
-            track.coverArtUri?.let { uri ->
-                val side = with(density) { (screenWidth * 1.25f).roundToPx() }.coerceAtMost(1600)
-                ImageRequest.Builder(context).data(uri).size(side, side).build()
+        // Swiping the cover sideways skips; it fades as it follows the finger.
+        val swipeToSkip = Modifier
+            .graphicsLayer {
+                translationX = swipe.value
+                alpha = 1f - (abs(swipe.value) / 900f).coerceIn(0f, 0.6f)
             }
-        }
-        CoverImage(
-            sharpCover,
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .fillMaxWidth(if (visualizer) 0.9f else 1f)
-                .aspectRatio(1f)
-                .graphicsLayer {
-                    val beat = 1f + spectrum.pulse * 0.08f
-                    scaleX = beat
-                    scaleY = beat
-                }
-                .drawBehind {
-                    val pulse = spectrum.pulse
-                    if (pulse > 0.01f) {
-                        val spread = 10.dp.toPx()
-                        drawRoundRect(
-                            glow.copy(alpha = 0.25f + 0.4f * pulse),
-                            topLeft = Offset(-spread, -spread),
-                            size = Size(size.width + 2 * spread, size.height + 2 * spread),
-                            cornerRadius = CornerRadius(14.dp.toPx()),
-                        )
-                    }
-                }
-                .graphicsLayer {
-                    translationX = swipe.value
-                    alpha = 1f - (abs(swipe.value) / 900f).coerceIn(0f, 0.6f)
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            val dx = swipe.value
-                            scope.launch {
-                                when {
-                                    dx < -200f -> vm.playback.skipToNext()
-                                    dx > 200f -> vm.playback.skipToPreviousTrack()
-                                }
-                                swipe.animateTo(0f)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        val dx = swipe.value
+                        scope.launch {
+                            when {
+                                dx < -200f -> vm.playback.skipToNext()
+                                dx > 200f -> vm.playback.skipToPreviousTrack()
                             }
-                        },
-                        onHorizontalDrag = { _, amount -> scope.launch { swipe.snapTo(swipe.value + amount) } },
-                    )
-                },
-            cornerRadius = 8.dp,
-        )
+                            swipe.animateTo(0f)
+                        }
+                    },
+                    onHorizontalDrag = { _, amount -> scope.launch { swipe.snapTo(swipe.value + amount) } },
+                )
+            }
+        val ring = visualizer && style == VisualizerStyle.Ring
+        if (ring) {
+            // A record: the round cover turns while the music plays, inside a ring of rays.
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).then(swipeToSkip), contentAlignment = Alignment.Center) {
+                SpectrumRing(spectrum, glow, RING_COVER, Modifier.matchParentSize())
+                Box(
+                    Modifier
+                        .fillMaxWidth(RING_COVER)
+                        .aspectRatio(1f)
+                        .graphicsLayer { spectrum.frame; rotationZ = spectrum.time * 12f }
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CoverImage(track.coverArtUri, Modifier.matchParentSize(), shape = CoverShape.Square)
+                    Box(Modifier.fillMaxWidth(0.16f).aspectRatio(1f).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)))
+                    Box(Modifier.fillMaxWidth(0.07f).aspectRatio(1f).clip(CircleShape).background(Color(0xFF121212)))
+                }
+            }
+        } else {
+            CoverImage(
+                track.coverArtUri,
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxWidth(if (visualizer) 0.9f else 1f)
+                    .aspectRatio(1f)
+                    .then(swipeToSkip),
+                cornerRadius = 8.dp,
+            )
+        }
         // The gap under the cover; while music plays the bars stand in its middle, as far from the cover as
         // from the title.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             androidx.compose.animation.AnimatedVisibility(
-                visualizer && state.isPlaying,
+                showsVisualizer && !ring,
                 enter = androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.fadeOut(),
             ) {
-                SpectrumBars(spectrum, glow, Modifier.fillMaxWidth().height(44.dp))
+                if (style == VisualizerStyle.Wave) SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().height(56.dp))
+                else SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().height(64.dp))
             }
         }
 
@@ -251,8 +244,49 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             SpotiIconButton(SpotiIcons.Lyrics, stringResource(R.string.lyrics), onOpenLyrics)
             Spacer(Modifier.weight(1f))
-            var visualizerOn by vm.visualizerEnabled
-            SpotiIconButton(SpotiIcons.Visualizer, stringResource(R.string.visualizer), { visualizerOn = !visualizerOn }, active = visualizerOn)
+            // Each tap moves on to the next look, and past the last turns it off; the look's name shows a moment.
+            var styleLabelAt by remember { mutableStateOf(0L) }
+            Box(contentAlignment = Alignment.Center) {
+                SpotiIconButton(
+                    SpotiIcons.Visualizer,
+                    stringResource(R.string.visualizer),
+                    {
+                        val styles = VisualizerStyle.entries
+                        when {
+                            !visualizer -> { visualizer = true; style = styles.first() }
+                            style == styles.last() -> visualizer = false
+                            else -> style = styles[style.ordinal + 1]
+                        }
+                        styleLabelAt = System.nanoTime()
+                    },
+                    active = visualizer,
+                )
+                var labelShown by remember { mutableStateOf(false) }
+                LaunchedEffect(styleLabelAt) {
+                    if (styleLabelAt == 0L) return@LaunchedEffect
+                    labelShown = true
+                    kotlinx.coroutines.delay(1400)
+                    labelShown = false
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    labelShown,
+                    Modifier.align(Alignment.TopCenter).offset(y = (-28).dp).wrapContentWidth(unbounded = true),
+                    enter = androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.fadeOut(),
+                ) {
+                    val name = if (!visualizer) R.string.visualizer_off else when (style) {
+                        VisualizerStyle.Wave -> R.string.visualizer_wave
+                        VisualizerStyle.Bars -> R.string.visualizer_bars
+                        VisualizerStyle.Ring -> R.string.visualizer_ring
+                    }
+                    Text(
+                        stringResource(name),
+                        style = SpotiTheme.type.caption,
+                        color = Color.Black,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
             SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
         }
@@ -261,3 +295,5 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
     if (sleepOptionsOpen) SleepTimerSheet(vm, track.coverArtUri, sleep) { sleepOptionsOpen = false }
 }
 
+/** How much of the width the round cover takes inside the ring, leaving the rays room to reach far. */
+private const val RING_COVER = 0.58f

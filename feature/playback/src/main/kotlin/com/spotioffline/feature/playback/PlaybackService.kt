@@ -491,8 +491,6 @@ class PlaybackService : MediaSessionService() {
                 setShuffleOrder(QueueShuffleOrder(::dealShuffle))
                 addListener(playerListener)
             }
-        // The beat grid's clock: the song position the speaker is at, carried forward between the player's readings.
-        AudioSpectrum.mediaPositionMs = { exoPlayer.currentPosition }
 
         crossfade = Crossfade(
             scope = serviceScope,
@@ -733,7 +731,6 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        AudioSpectrum.mediaPositionMs = null
         widgetUpdater.detach()
         unregisterReceiver(headsetReceiver)
         getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(audioDeviceCallback)

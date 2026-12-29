@@ -143,4 +143,8 @@
     <string name="back_to_top">Lên đầu trang</string>
     <string name="back_to_now_playing">Về bài đang phát</string>
     <string name="visualizer">Hiệu ứng nhạc</string>
+    <string name="visualizer_off">Tắt hiệu ứng</string>
+    <string name="visualizer_wave">Sóng mềm</string>
+    <string name="visualizer_bars">Cột gương</string>
+    <string name="visualizer_ring">Vòng tròn</string>
 </resources>
