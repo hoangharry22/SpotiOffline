@@ -194,5 +194,7 @@
     <string name="add_songs_search">Search songs</string>
     <string name="add_songs_already">Already in this playlist</string>
     <string name="add_songs_count">Add %1$d</string>
-    <string name="continue_list">Continue where you left off</string>
+    <string name="continue_list">Continue</string>
+    <string name="length_hours_minutes">%1$d hr %2$d min</string>
+    <string name="length_minutes">%1$d min</string>
 </resources>

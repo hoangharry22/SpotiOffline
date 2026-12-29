@@ -101,7 +101,8 @@ fun CollectionScreen(
             item {
                 CollectionHeader(
                     title = title,
-                    subtitle = subtitle,
+                    // Beside the song count, how long the whole list plays.
+                    subtitle = tracks?.takeIf { it.isNotEmpty() }?.let { "$subtitle • ${totalLength(it.sumOf { t -> t.durationMs })}" } ?: subtitle,
                     coverModel = coverModel,
                     isPlaying = isPlayingThis,
                     circularCover = circularCover,
@@ -199,3 +200,11 @@ private fun ContinueCard(track: Track, positionMs: Long, onContinue: () -> Unit)
 }
 
 private fun clock(ms: Long): String = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
+
+/** How long [ms] lasts, to the minute: "1 hr 30 min", or "45 min" under an hour. */
+@Composable
+private fun totalLength(ms: Long): String {
+    val minutes = ((ms + 30_000) / 60_000).coerceAtLeast(1)
+    return if (minutes >= 60) stringResource(R.string.length_hours_minutes, minutes / 60, minutes % 60)
+    else stringResource(R.string.length_minutes, minutes)
+}
