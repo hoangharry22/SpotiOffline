@@ -20,7 +20,8 @@ android {
         applicationId = "com.spotioffline.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // Grows with every commit, so each new build installs over the last one.
+        versionCode = providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toInt()
         versionName = "0.1.0"
     }
 
