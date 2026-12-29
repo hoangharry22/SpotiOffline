@@ -189,4 +189,9 @@
     <string name="tags_unreadable">This file\'s info can\'t be read</string>
     <string name="cover_small">This picture is small and may look blurred</string>
     <string name="cover_unreadable">Couldn\'t read this picture</string>
+    <string name="add_songs">Add songs</string>
+    <string name="add_songs_to">Add to %1$s</string>
+    <string name="add_songs_search">Search songs</string>
+    <string name="add_songs_already">Already in this playlist</string>
+    <string name="add_songs_count">Add %1$d</string>
 </resources>

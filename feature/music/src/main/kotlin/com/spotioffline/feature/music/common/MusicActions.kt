@@ -35,6 +35,8 @@ class MusicActions(val navigate: (Route) -> Unit) {
     var deleting by mutableStateOf<Playlist?>(null)
     /** The song whose tags are being edited. */
     var editingTags by mutableStateOf<Track?>(null)
+    /** The playlist songs are being picked for. */
+    var addingSongsTo by mutableStateOf<Playlist?>(null)
 
     fun openTrackOptions(track: Track, fromPlaylistId: Long? = null) {
         trackOptions = track to fromPlaylistId
@@ -84,6 +86,8 @@ fun MusicActionsHost(vm: MusicViewModel, actions: MusicActions) {
             },
         )
     }
+
+    actions.addingSongsTo?.let { playlist -> AddSongsScreen(vm, playlist, onClose = { actions.addingSongsTo = null }) }
 
     actions.editingTags?.let { track -> TagEditorScreen(vm, track, onClose = { actions.editingTags = null }) }
 

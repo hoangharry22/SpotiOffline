@@ -179,4 +179,9 @@
     <string name="tags_unreadable">Không đọc được thông tin của tệp này</string>
     <string name="cover_small">Ảnh nhỏ, có thể bị mờ</string>
     <string name="cover_unreadable">Không đọc được ảnh này</string>
+    <string name="add_songs">Thêm bài hát</string>
+    <string name="add_songs_to">Thêm vào %1$s</string>
+    <string name="add_songs_search">Tìm bài hát</string>
+    <string name="add_songs_already">Đã có trong playlist</string>
+    <string name="add_songs_count">Thêm %1$d bài</string>
 </resources>

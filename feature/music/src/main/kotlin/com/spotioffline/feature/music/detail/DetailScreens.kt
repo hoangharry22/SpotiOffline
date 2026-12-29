@@ -101,6 +101,8 @@ fun PlaylistScreen(vm: MusicViewModel, id: Long, onBack: () -> Unit, padding: Pa
         headerActions = {
             if (playlist != null && !playlist.isBuiltIn) {
                 val actions = LocalMusicActions.current
+                // Right after Shuffle: songs to add, picked from the whole library.
+                SpotiIconButton(SpotiIcons.Add, stringResource(R.string.add_songs), { actions.addingSongsTo = playlist })
                 SpotiIconButton(SpotiIcons.Edit, stringResource(R.string.rename_playlist), { actions.renaming = playlist })
                 SpotiIconButton(SpotiIcons.Delete, stringResource(R.string.delete_playlist), {
                     actions.deleting = playlist
