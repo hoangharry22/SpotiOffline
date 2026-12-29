@@ -1,5 +1,7 @@
 package com.spotioffline.feature.music.player
 
+import androidx.compose.runtime.LaunchedEffect
+import com.spotioffline.feature.playback.beat.BeatMaps
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import coil3.request.ImageRequest
@@ -124,7 +126,15 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
 
         Spacer(Modifier.weight(1f))
         val visualizer by vm.visualizerEnabled
-        val spectrum = rememberSpectrum(running = visualizer && state.isPlaying)
+        // The song's beats, worked out in the background the first time it plays - and the next song's after.
+        val beatContext = LocalContext.current
+        val nextPath = state.queue.getOrNull(state.currentQueueIndex + 1)?.trackId?.let(tracksById::get)?.path
+        LaunchedEffect(track.path, visualizer) {
+            if (visualizer) BeatMaps.request(beatContext, track.path, nextPath)
+        }
+        val beatMap by BeatMaps.current.collectAsStateWithLifecycle()
+        val beats = beatMap?.takeIf { it.first == track.path }?.second
+        val spectrum = rememberSpectrum(running = visualizer && state.isPlaying, beats = beats)
         // The bars and the glow take the cover's colour, lifted so they read on the dark background.
         val glow = lerp(tint, Color.White, 0.35f)
         // Decoded at a quarter over the size shown, so the beat's scaling up stays sharp instead of stretching it.

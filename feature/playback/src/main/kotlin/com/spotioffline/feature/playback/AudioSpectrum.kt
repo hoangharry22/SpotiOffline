@@ -25,21 +25,17 @@ object AudioSpectrum {
     const val BANDS = 32
     private const val FFT_SIZE = 1024
     private const val HISTORY = 48
-    private const val LOW_BINS = 16
 
     @Volatile var enabled = false
 
+    /** Where in the song the player is, in milliseconds - set by the player's service, read on the main thread. */
+    @Volatile var mediaPositionMs: (() -> Long)? = null
+
     /** Each worked-out frame and the moment of sound it belongs to, so what is drawn is what is heard. */
     private val times = LongArray(HISTORY)
-    private val frames = Array(HISTORY) { FloatArray(BANDS + 1) }
+    private val frames = Array(HISTORY) { FloatArray(BANDS) }
     private val bandPeakDb = FloatArray(BANDS) { -20f }
     private val bandFloorDb = FloatArray(BANDS) { -60f }
-    private val previousLowDb = FloatArray(LOW_BINS + 1) { -120f }
-    private val olderLowDb = FloatArray(LOW_BINS + 1) { -120f }
-    /** The low end's sudden rise over the last half second or so, for telling a hit from the ordinary churn. */
-    private val recentFlux = FloatArray(20)
-    private var fluxAt = 0
-    private var lastBeatUs = Long.MIN_VALUE / 2
     private var count = 0
     private var next = 0
     private var lastTimeUs = Long.MIN_VALUE
@@ -51,10 +47,7 @@ object AudioSpectrum {
     private val re = FloatArray(FFT_SIZE)
     private val im = FloatArray(FFT_SIZE)
 
-    /**
-     * The sound heard now, into [out] ([BANDS] + 1 long): each band's level 0..1, then how hard a beat is hitting,
-     * 0..1. Zeros when nothing has been worked out for this moment. Returns whether any was.
-     */
+    /** Each band's level 0..1 of the sound heard now, into [out]; zeros when nothing has been worked out for it. */
     fun read(out: FloatArray): Boolean = synchronized(this) {
         val now = heardNowUs()
         var best = -1
@@ -87,7 +80,7 @@ object AudioSpectrum {
         return at + sinceUs
     }
 
-    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE; lastBeatUs = Long.MIN_VALUE / 2; recentFlux.fill(0f); previousLowDb.fill(-120f); olderLowDb.fill(-120f) }
+    internal fun reset() = synchronized(this) { count = 0; next = 0; lastTimeUs = Long.MIN_VALUE }
 
     internal fun onBuffer(buffer: ByteBuffer, timeUs: Long, format: Format?) {
         if (!enabled || format == null) return
@@ -142,37 +135,8 @@ object AudioSpectrum {
             val absolute = ((db + 6 * band / BANDS.toFloat() + 50f) / 50f).coerceIn(0f, 1f)
             bands[band] = 0.5f * absolute + 0.5f * relative
         }
-        // The beat, found as an onset: a drum hit makes the low end - about 40 to 300 Hz - suddenly louder bin by
-        // bin, while a held or swelling sound does not. That sudden rise (the spectral flux) is set against its own
-        // last half second, so it follows fast, even kicks as well as sparse ones, in quiet songs and loud ones.
-        val lowBins = (300f / binHz).toInt().coerceIn(2, LOW_BINS)
-        var flux = 0f
-        var lowEnergy = 0f
-        for (k in 1..lowBins) {
-            val power = re[k] * re[k] + im[k] * im[k]
-            lowEnergy += power
-            val db = 10 * log10(power / (FFT_SIZE / 4f).pow(2) + 1e-12f)
-            // Against the louder of the last two frames: a held note wavers a little from frame to frame as it
-            // falls across the window, which is no hit.
-            val rise = db - maxOf(previousLowDb[k], olderLowDb[k])
-            // The lowest bins - the kick's body - count double.
-            if (rise > 0f) flux += if (k <= 3) 2 * rise else rise
-            olderLowDb[k] = previousLowDb[k]
-            previousLowDb[k] = db
-        }
-        val lowDb = 10 * log10(lowEnergy / (FFT_SIZE / 4f).pow(2) + 1e-12f)
-        var mean = 0f
-        for (v in recentFlux) mean += v
-        mean /= recentFlux.size
-        recentFlux[fluxAt] = flux
-        fluxAt = (fluxAt + 1) % recentFlux.size
-        val threshold = maxOf(mean * 1.6f, 10f)
-        val isHit = flux > threshold && lowDb > -40f && timeUs - lastBeatUs > 110_000
-        if (isHit) lastBeatUs = timeUs
-        val beat = if (isHit) (0.55f + 0.45f * ((flux - threshold) / threshold)).coerceIn(0f, 1f) else 0f
         synchronized(this) {
             bands.copyInto(this.frames[next])
-            this.frames[next][BANDS] = beat
             times[next] = timeUs
             next = (next + 1) % HISTORY
             if (count < HISTORY) count++
