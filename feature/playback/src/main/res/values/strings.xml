@@ -16,9 +16,4 @@
     <string name="widget_previous">Previous</string>
     <string name="widget_play_pause">Play or pause</string>
     <string name="widget_next">Next</string>
-    <string name="widget_shuffle">Shuffle</string>
-    <string name="widget_repeat">Repeat</string>
-    <string name="widget_open_app">Open SpotiOffline</string>
-    <string name="widget_daily_mix">Mix %1$d</string>
-    <string name="widget_discover_mix">Discover</string>
 </resources>

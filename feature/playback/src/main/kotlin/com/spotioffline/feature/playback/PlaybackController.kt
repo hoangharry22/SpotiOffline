@@ -1,8 +1,5 @@
 package com.spotioffline.feature.playback
 
-import com.spotioffline.core.data.itemsOrNull
-import com.spotioffline.core.data.LibraryContent
-import com.spotioffline.core.model.playbackParentOf
 import kotlinx.coroutines.withTimeoutOrNull
 import android.content.ComponentName
 import android.content.ContentResolver
@@ -82,7 +79,6 @@ class PlaybackController @Inject constructor(
     private val tasteSignals: TasteSignals,
     private val playbackPlayhead: PlaybackPlayhead,
     private val listProgress: ListProgressStore,
-    private val widgetShelf: WidgetShelf,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -284,7 +280,6 @@ class PlaybackController @Inject constructor(
         val mediaController = controller ?: return
         persistQueueState(mediaController)
         listParent = parent
-        widgetShelf.noteList(parent)
         scope.launch { playbackSettings.setPlaybackParent(parent) }
         startQueue(mediaController, tracks.map { it.toMediaItem(parent) }, startIndex, startPositionMs, shuffled)
     }
@@ -363,7 +358,6 @@ class PlaybackController @Inject constructor(
         val after = if (at >= 0) items.subList(at + 1, items.size) else items
         persistQueueState(mediaController)
         listParent = parent
-        widgetShelf.noteList(parent)
         scope.launch { playbackSettings.setPlaybackParent(parent) }
         // Custom commands run at once, ahead of the player commands below, so this is in place when shuffle comes on.
         mediaController.sendCustomCommand(PlaybackSessionCommands.dealOnShuffleCommand, Bundle.EMPTY)
@@ -387,37 +381,6 @@ class PlaybackController @Inject constructor(
         }
     }
 
-    /** Hands today's mixes to the widget, for its rows of lists to fall back on. */
-    fun publishWidgetMixes(mixes: List<WidgetMix>) = widgetShelf.setMixes(mixes)
-
-    /**
-     * Plays what a list on the widget stands for - see [WidgetShelf]: a list left part way goes on where it stopped,
-     * the one playing now plays on, any other starts from its first song; a mix plays as it was made today.
-     */
-    fun playWidgetTarget(target: String) {
-        scope.launch {
-            // Opened cold, the player is reached a moment after.
-            withTimeoutOrNull(5_000) { while (controller == null) delay(50) } ?: return@launch
-            when {
-                target.startsWith(WidgetShelf.TARGET_LIST) -> {
-                    val parent = playbackParentOf(target.removePrefix(WidgetShelf.TARGET_LIST)) ?: return@launch
-                    when {
-                        parent == listParent && controller?.currentMediaItem != null -> controller?.play()
-                        listProgress.get(parent) != null -> resumeList(parent)
-                        else -> {
-                            val tracks = repository.collectionTracks(parent).first { it !is LibraryContent.Loading }.itemsOrNull.orEmpty()
-                            if (tracks.isNotEmpty()) playTracks(tracks, 0, parent)
-                        }
-                    }
-                }
-                target.startsWith(WidgetShelf.TARGET_MIX) -> {
-                    val tracks = widgetShelf.mixTracks(target.removePrefix(WidgetShelf.TARGET_MIX).toIntOrNull() ?: return@launch)
-                    if (tracks.isNotEmpty()) playTracks(tracks, 0, null)
-                }
-            }
-        }
-    }
-
     /**
      * Takes [parent] up again where it was left: its queue as it was, in the order it played, and the song left part way
      * from the moment it stopped. Where songs of it have gone since, the rest play on in the list's own order from that
@@ -438,7 +401,6 @@ class PlaybackController @Inject constructor(
             leaveListenedVideo(mediaController)
             persistQueueState(mediaController)
             listParent = parent
-        widgetShelf.noteList(parent)
             scope.launch { playbackSettings.setPlaybackParent(parent) }
             val shuffle = whole && saved.shuffled
             if (shuffle) {

@@ -14,9 +14,4 @@
     <string name="widget_previous">Bài trước</string>
     <string name="widget_play_pause">Phát hoặc tạm dừng</string>
     <string name="widget_next">Bài tiếp</string>
-    <string name="widget_shuffle">Trộn bài</string>
-    <string name="widget_repeat">Lặp lại</string>
-    <string name="widget_open_app">Mở SpotiOffline</string>
-    <string name="widget_daily_mix">Mix %1$d</string>
-    <string name="widget_discover_mix">Khám phá</string>
 </resources>

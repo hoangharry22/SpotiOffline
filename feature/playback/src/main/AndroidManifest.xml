@@ -17,7 +17,7 @@
         </service>
 
         <receiver
-            android:name="com.spotioffline.feature.playback.WidgetActionReceiver"
+            android:name="com.spotioffline.feature.playback.WidgetSkipReceiver"
             android:exported="false" />
 
         <receiver

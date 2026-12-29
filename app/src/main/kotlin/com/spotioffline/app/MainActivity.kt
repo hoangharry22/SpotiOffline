@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import com.spotioffline.core.common.locale.AppLanguage
 import androidx.activity.ComponentActivity
@@ -52,20 +51,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var scanner: MediaScanner
 
-    @Inject lateinit var playback: com.spotioffline.feature.playback.PlaybackController
-
-    /** A list tapped on the widget opens the app to play it - see [com.spotioffline.feature.playback.WidgetShelf]. */
-    private fun playFromWidget(intent: Intent?) {
-        val target = intent?.getStringExtra(com.spotioffline.feature.playback.EXTRA_WIDGET_TARGET) ?: return
-        intent.removeExtra(com.spotioffline.feature.playback.EXTRA_WIDGET_TARGET)
-        playback.playWidgetTarget(target)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        playFromWidget(intent)
-    }
-
     private val audioPermission: String
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
@@ -78,7 +63,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) playFromWidget(intent)
         // Always dark: light system bar icons over the dark background.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
