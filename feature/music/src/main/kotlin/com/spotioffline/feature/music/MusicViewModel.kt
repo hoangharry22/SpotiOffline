@@ -38,6 +38,7 @@ class MusicViewModel @Inject constructor(
     val library: LibraryRepository,
     val playback: PlaybackController,
     val scanner: MediaScanner,
+    private val librarySettings: com.spotioffline.core.datastore.LibrarySettings,
     private val lyricsReader: LyricsReader,
     @dagger.hilt.android.qualifiers.ApplicationContext context: Context,
 ) : ViewModel() {
@@ -55,6 +56,21 @@ class MusicViewModel @Inject constructor(
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsState.Loading)
+
+    /** The folders left out of the library: never scanned, and their songs gone from every list. */
+    val excludedFolders: kotlinx.coroutines.flow.Flow<Set<String>> get() = librarySettings.excludedFolders.flow
+
+    /** Leaves [path] out of the library, then rescans so its songs leave every list at once. */
+    fun excludeFolder(path: String) = viewModelScope.launch {
+        librarySettings.addExcludedFolders(listOf(path))
+        runCatching { scanner.rescan() }
+    }
+
+    /** Takes [path] back into the library, then rescans so its songs come back. */
+    fun includeFolder(path: String) = viewModelScope.launch {
+        librarySettings.removeExcludedFolders(listOf(path))
+        runCatching { scanner.rescan() }
+    }
 
     /** The Library's chosen tab, kept while the Library is off screen. */
     val libraryFilter = androidx.compose.runtime.mutableStateOf(com.spotioffline.feature.music.library.LibraryFilter.Playlists)

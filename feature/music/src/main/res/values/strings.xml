@@ -161,4 +161,14 @@
     <string name="queue_remove_title">Remove from queue?</string>
     <string name="queue_remove_message">\"%1$s\" will be taken out of the queue.</string>
     <string name="shuffle_all">Shuffle all</string>
+    <string name="rescan_nothing_new">Library is up to date: no new or removed songs</string>
+    <string name="rescan_result">Scan done: %1$d songs added, %2$d removed</string>
+    <string name="rescan_failed">Couldn\'t scan the library</string>
+    <string name="exclude_folder">Skip</string>
+    <string name="exclude_folder_title">Skip this folder?</string>
+    <string name="exclude_folder_message">Songs in \"%1$s\" will no longer be scanned, and will be taken out of every list, playlists and history included.</string>
+    <string name="settings_excluded_folders">Skipped folders</string>
+    <string name="settings_excluded_none">None. Long-press a folder in Library to skip it</string>
+    <string name="settings_excluded_summary">Not scanned. Tap × to bring a folder back</string>
+    <string name="include_folder">Bring back</string>
 </resources>

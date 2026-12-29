@@ -3,6 +3,8 @@ package com.spotioffline.feature.music.settings
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val version = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
 
+    val rescan = com.spotioffline.feature.music.common.rememberRescan(vm)
+    val excluded by vm.excludedFolders.collectAsStateWithLifecycle(emptySet())
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item { SettingsTopBar(stringResource(R.string.settings), onBack) }
 
@@ -91,7 +95,15 @@ fun SettingsScreen(
 
         item { SettingsSection(stringResource(R.string.settings_library)) }
         item { SwitchRow(stringResource(R.string.settings_pause_history), stringResource(R.string.settings_pause_history_summary), pausesHistory, settings::setPausesListenHistory) }
-        item { NavRow(stringResource(R.string.rescan), stringResource(R.string.settings_rescan_summary), { vm.scanner.requestScan() }) }
+        item { NavRow(stringResource(R.string.rescan), stringResource(R.string.settings_rescan_summary), rescan) }
+        item {
+            NavRow(
+                stringResource(R.string.settings_excluded_folders),
+                stringResource(if (excluded.isEmpty()) R.string.settings_excluded_none else R.string.settings_excluded_summary),
+                {},
+            )
+        }
+        items(excluded.sorted(), key = { "excluded:$it" }) { path -> ExcludedFolderRow(path) { vm.includeFolder(path) } }
 
         item { SettingsSection(stringResource(R.string.settings_language)) }
         item {
@@ -131,3 +143,19 @@ private val VolumeLevelling.label: Int
         VolumeLevelling.ALBUM -> R.string.levelling_album
         VolumeLevelling.AUTO -> R.string.levelling_auto
     }
+
+/** A folder left out of the library, by its full path, with a button that takes it back in. */
+@Composable
+private fun ExcludedFolderRow(path: String, onInclude: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(com.spotioffline.core.ui.icon.SpotiIcons.Folder, null, tint = SpotiTheme.colors.textSecondary)
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(path.trimEnd('/').substringAfterLast('/'), style = SpotiTheme.type.body, color = SpotiTheme.colors.textPrimary, maxLines = 1)
+            Text(path, style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary, maxLines = 2)
+        }
+        com.spotioffline.core.ui.component.SpotiIconButton(com.spotioffline.core.ui.icon.SpotiIcons.Close, stringResource(R.string.include_folder), onInclude)
+    }
+}

@@ -35,8 +35,9 @@ fun MediaCard(
     modifier: Modifier = Modifier,
     width: Dp? = 140.dp,
     circular: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    Column(modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()).pressScale(onClick = onClick)) {
+    Column(modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()).pressScale(onClick = onClick, onLongClick = onLongClick)) {
         CoverImage(
             coverModel,
             Modifier.fillMaxWidth().aspectRatio(1f),

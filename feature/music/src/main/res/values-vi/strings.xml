@@ -151,4 +151,14 @@
     <string name="queue_remove_title">Xoá khỏi hàng đợi?</string>
     <string name="queue_remove_message">\"%1$s\" sẽ bị xoá khỏi hàng đợi.</string>
     <string name="shuffle_all">Phát ngẫu nhiên</string>
+    <string name="rescan_nothing_new">Thư viện đã mới nhất: không có bài mới hay bài bị xoá</string>
+    <string name="rescan_result">Quét xong: thêm %1$d bài, gỡ %2$d bài</string>
+    <string name="rescan_failed">Không quét được thư viện</string>
+    <string name="exclude_folder">Bỏ qua</string>
+    <string name="exclude_folder_title">Bỏ qua thư mục này?</string>
+    <string name="exclude_folder_message">Các bài trong \"%1$s\" sẽ không được quét nữa và bị gỡ khỏi mọi danh sách, kể cả playlist và lịch sử nghe.</string>
+    <string name="settings_excluded_folders">Thư mục bỏ qua</string>
+    <string name="settings_excluded_none">Chưa có. Giữ một thư mục trong Thư viện để bỏ qua</string>
+    <string name="settings_excluded_summary">Không được quét. Bấm × để quét lại thư mục</string>
+    <string name="include_folder">Quét lại thư mục</string>
 </resources>

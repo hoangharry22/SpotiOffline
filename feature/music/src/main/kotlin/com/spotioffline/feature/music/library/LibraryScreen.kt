@@ -1,5 +1,6 @@
 package com.spotioffline.feature.music.library
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -86,6 +87,9 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
     )
     val showsBackToTop = rememberShowsBackToTop(gridState)
     val scope = rememberCoroutineScope()
+    val rescan = com.spotioffline.feature.music.common.rememberRescan(vm)
+    // The folder whose exclusion waits on the user's yes, after a long press on it.
+    var excluding by remember { mutableStateOf<Entry?>(null) }
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
@@ -94,7 +98,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             if (scanning != null) {
                 CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
             } else {
-                SpotiIconButton(SpotiIcons.Refresh, stringResource(R.string.rescan), { vm.scanner.requestScan() })
+                SpotiIconButton(SpotiIcons.Refresh, stringResource(R.string.rescan), rescan)
             }
             SpotiIconButton(if (grid) SpotiIcons.ListView else SpotiIcons.Grid, stringResource(R.string.toggle_layout), { grid = !grid })
             // At the end of the bar, where Home keeps it too.
@@ -136,7 +140,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 items(entries.orEmpty(), key = { it.key }) { e ->
-                    MediaCard(e.title, e.subtitle, e.cover, { onOpen(e.route) }, width = null, circular = e.circular)
+                    MediaCard(e.title, e.subtitle, e.cover, { onOpen(e.route) }, width = null, circular = e.circular, onLongClick = (e.route as? Route.Folder)?.let { { excluding = e } })
                 }
             }
         } else {
@@ -144,7 +148,7 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
                 if (entries == null) {
                     items(8) { TrackRowPlaceholder() }
                 } else {
-                    items(entries, key = { it.key }, span = { GridItemSpan(1) }) { e -> EntryRow(e) { onOpen(e.route) } }
+                    items(entries, key = { it.key }, span = { GridItemSpan(1) }) { e -> EntryRow(e, onLongClick = (e.route as? Route.Folder)?.let { { excluding = e } }) { onOpen(e.route) } }
                 }
             }
         }
@@ -162,6 +166,16 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             label = stringResource(action.first),
             onClick = action.second,
             modifier = Modifier.align(Alignment.BottomEnd).aboveMiniPlayer().padding(end = 16.dp),
+        )
+    }
+    excluding?.let { folder ->
+        com.spotioffline.core.ui.component.ConfirmDialog(
+            title = stringResource(R.string.exclude_folder_title),
+            message = stringResource(R.string.exclude_folder_message, folder.title),
+            confirm = stringResource(R.string.exclude_folder),
+            cancel = stringResource(R.string.cancel),
+            onConfirm = { (folder.route as? Route.Folder)?.let { vm.excludeFolder(it.path) } },
+            onDismiss = { excluding = null },
         )
     }
     BackToTopButton(
@@ -205,8 +219,9 @@ private fun entriesFor(vm: MusicViewModel, filter: LibraryFilter): List<Entry>? 
 }
 
 @Composable
-private fun EntryRow(entry: Entry, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun EntryRow(entry: Entry, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onLongClick, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         CoverImage(entry.cover, Modifier.size(64.dp), shape = if (entry.circular) CoverShape.Circle else CoverShape.Rounded)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
