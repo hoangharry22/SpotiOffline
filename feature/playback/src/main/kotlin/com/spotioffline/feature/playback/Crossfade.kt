@@ -55,6 +55,44 @@ private const val HANDOVER_LIMIT_MS = 2000L
  * [levelledVolume]. [canFade] says whether the song now playing may fade into the next at all: not while it repeats, nor where
  * playback is to stop at its end.
  */
+/**
+ * A player's position as of now. While it plays music alone a player reads where its sound is only about four times a
+ * second and reports that same value in between, so a reading can be a quarter second stale - and two players are
+ * stale by different amounts. Each new value is taken as true when it first appears, and carried forward by the clock.
+ */
+internal class PlayheadClock {
+    private var value = -1L
+    private var changedAtMs = 0L
+
+    /** How many new values have appeared since [reset], and whether the last one kept pace with the clock. */
+    var changes = 0
+        private set
+    var isSteady = false
+        private set
+
+    fun reset() {
+        value = -1L
+        changes = 0
+        isSteady = false
+    }
+
+    /** Takes a reading [positionMs] made at [nowMs]; returns where the player is now. */
+    fun read(positionMs: Long, nowMs: Long): Long {
+        if (positionMs != value) {
+            if (value >= 0) isSteady = abs((positionMs - value) - (nowMs - changedAtMs)) <= STEADY_SLACK_MS
+            value = positionMs
+            changedAtMs = nowMs
+            changes++
+        }
+        return value + (nowMs - changedAtMs)
+    }
+
+    private companion object {
+        /** Readings are looked at every [HANDOVER_TICK_MS] or so, so a new value is noticed up to that late. */
+        const val STEADY_SLACK_MS = 40L
+    }
+}
+
 @OptIn(UnstableApi::class)
 internal class Crossfade(
     private val scope: CoroutineScope,
@@ -76,13 +114,9 @@ internal class Crossfade(
         var seeks = 0
         var handOverStartMs = 0L
 
-        /**
-         * The last reading of [player]'s position and when it was taken, to tell when it runs steadily after a seek:
-         * just after one it stands still a moment, then jumps, so a reading then says nothing of where it is heard.
-         */
-        var sampledAtMs = 0L
-        var sampledPositionMs = 0L
-        var steadyReadings = 0
+        /** Where each player is; [player]'s starts over at each seek, as just after one it stands still a moment. */
+        val helperClock = PlayheadClock()
+        val playerClock = PlayheadClock()
 
         /** When the blend from the helper to [player] began; 0 before it has. */
         var blendStartMs = 0L
@@ -106,6 +140,9 @@ internal class Crossfade(
                 onFade(0f)
                 current.helper.volume = current.helperLevel
                 seekAhead(current)
+                // From here the helper is read every few milliseconds: start its clock over, to catch its next value
+                // as it appears rather than up to a fade tick late.
+                current.helperClock.reset()
             } else {
                 cancel()
             }
@@ -139,6 +176,8 @@ internal class Crossfade(
 
     private fun tick() {
         val current = fade
+        // The helper's clock is kept from its start, so it is settled when the hand-over needs it.
+        current?.let { it.helperClock.read(it.helper.currentPosition, SystemClock.elapsedRealtime()) }
         if (current == null) {
             startIfDue()
             return
@@ -184,9 +223,9 @@ internal class Crossfade(
 
     private fun seekAhead(current: Fade) {
         current.seeks++
-        current.sampledAtMs = 0L
-        current.steadyReadings = 0
-        player.seekTo(current.helper.currentPosition + current.leadMs)
+        current.playerClock.reset()
+        val now = SystemClock.elapsedRealtime()
+        player.seekTo(current.helperClock.read(current.helper.currentPosition, now) + current.leadMs)
     }
 
     /**
@@ -206,21 +245,15 @@ internal class Crossfade(
             current.blendStartMs = now
             return
         }
+        val helperAt = current.helperClock.read(current.helper.currentPosition, now)
         if (player.playbackState != Player.STATE_READY || !player.isPlaying) {
-            current.sampledAtMs = 0L
-            current.steadyReadings = 0
+            current.playerClock.reset()
             return
         }
-        // Steady once its position has kept pace with the clock over a few readings in a row.
-        val position = player.currentPosition
-        if (current.sampledAtMs != 0L) {
-            val drift = (position - current.sampledPositionMs) - (now - current.sampledAtMs)
-            current.steadyReadings = if (abs(drift) <= 10L) current.steadyReadings + 1 else 0
-        }
-        current.sampledAtMs = now
-        current.sampledPositionMs = position
-        if (current.steadyReadings < 4) return
-        val apartMs = current.helper.currentPosition - player.currentPosition
+        // Once [player] has moved on a few times since its seek, at the pace of the clock, its clock is settled.
+        val playerAt = current.playerClock.read(player.currentPosition, now)
+        if (current.playerClock.changes < 5 || !current.playerClock.isSteady || current.helperClock.changes < 3) return
+        val apartMs = helperAt - playerAt
         if (abs(apartMs) <= IN_STEP_MS || current.seeks >= MAX_SEEKS) {
             if (abs(apartMs) <= IN_STEP_MS) learntLeadMs = current.leadMs + apartMs
             current.blendStartMs = now
