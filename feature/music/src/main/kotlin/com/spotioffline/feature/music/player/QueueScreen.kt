@@ -163,7 +163,7 @@ private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
                 SpotiIconButton(SpotiIcons.PlayNext, stringResource(R.string.action_play_next), onPlayNext)
             }
             if (!isCurrent) {
-                Icon(SpotiIcons.ListView, null, tint = SpotiTheme.colors.textSecondary, modifier = handle().padding(16.dp))
+                Icon(SpotiIcons.DragHandle, null, tint = SpotiTheme.colors.textSecondary, modifier = handle().padding(16.dp))
             }
         }
     }
