@@ -121,7 +121,7 @@
     <string name="settings_pause_history_summary">Không ghi lại vào Nghe gần đây hay Bài hát hàng đầu</string>
     <string name="settings_rescan_summary">Tìm nhạc mới và nhạc đã bị xoá trên thiết bị</string>
     <string name="settings_about">Giới thiệu</string>
-    <string name="settings_about_summary">Trình nghe nhạc ngoại tuyến, GPL-3.0, xây dựng trên Sona</string>
+    <string name="settings_about_summary">Trình nghe nhạc ngoại tuyến, GPL-3.0</string>
     <string name="on">Bật</string>
     <string name="off">Tắt</string>
     <plurals name="seconds">

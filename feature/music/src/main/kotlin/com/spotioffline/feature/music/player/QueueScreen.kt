@@ -100,12 +100,6 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
         // The player shrunk to a bar on top; tapping it goes back to the full player.
         PlayerBar(vm, onClick = onClose, modifier = Modifier.padding(top = 8.dp).pullDownToClose(onClose))
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            item(key = "top") {
-                Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SpotiIconButton(SpotiIcons.ChevronDown, stringResource(R.string.close), onClose)
-                    Text(stringResource(R.string.queue), style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary)
-                }
-            }
             itemsIndexed(entries, key = { _, e -> e.key }) { index, entry ->
                 val isCurrent = entry.key == currentKey
                 ReorderableItem(reorder, key = entry.key, enabled = !isCurrent) { dragging ->
@@ -163,8 +157,8 @@ fun QueueScreen(vm: MusicViewModel, onClose: () -> Unit) {
     }
 }
 
-/** Items above the queue's rows in the list: the top bar. */
-private const val HEADER_ITEMS = 1
+/** Items above the queue's rows in the list: none. */
+private const val HEADER_ITEMS = 0
 
 @Composable
 private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
@@ -197,7 +191,8 @@ private fun sh.calvin.reorderable.ReorderableCollectionItemScope.QueueRow(
                 modifier = Modifier.weight(1f),
             )
             if (isPlayed) {
-                SpotiIconButton(SpotiIcons.PlayNext, stringResource(R.string.action_play_next), onPlayNext)
+                // Its middle in line with the drag handles' below.
+                SpotiIconButton(SpotiIcons.PlayNext, stringResource(R.string.action_play_next), onPlayNext, Modifier.padding(end = 4.dp))
             }
             // Played songs move by their Play next button instead.
             if (!isCurrent && !isPlayed) {

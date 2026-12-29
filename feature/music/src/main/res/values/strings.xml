@@ -128,7 +128,7 @@
     <string name="settings_pause_history_summary">Plays are not recorded in Recently played or top songs</string>
     <string name="settings_rescan_summary">Look for new and removed music on this device</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_summary">Offline music player, GPL-3.0, built on Sona</string>
+    <string name="settings_about_summary">Offline music player, GPL-3.0</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <plurals name="seconds">
