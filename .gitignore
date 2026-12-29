@@ -18,3 +18,4 @@ fastlane/report.xml
 .kotlin/
 design/
 build/
+dist/
