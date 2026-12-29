@@ -41,7 +41,7 @@ class MusicViewModel @Inject constructor(
     private val librarySettings: com.spotioffline.core.datastore.LibrarySettings,
     private val lyricsReader: LyricsReader,
     val tagEditor: com.spotioffline.feature.scanner.TagEditor,
-    @dagger.hilt.android.qualifiers.ApplicationContext context: Context,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     /** Counts the songs whose tags were saved here, so the playing song's lyrics are read again after its are. */
@@ -84,7 +84,7 @@ class MusicViewModel @Inject constructor(
     /** The Library's chosen tab, kept while the Library is off screen. */
     val libraryFilter = androidx.compose.runtime.mutableStateOf(com.spotioffline.feature.music.library.LibraryFilter.Playlists)
 
-    private val prefs = context.getSharedPreferences("library_ui", Context.MODE_PRIVATE)
+    private val prefs = appContext.getSharedPreferences("library_ui", Context.MODE_PRIVATE)
 
     /** Whether the Library shows a grid; remembered across launches. */
     val libraryGrid = object : androidx.compose.runtime.MutableState<Boolean> {
@@ -170,6 +170,23 @@ class MusicViewModel @Inject constructor(
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        // The widget's rows of lists fall back on today's mixes, so it is handed them as they are made.
+        viewModelScope.launch {
+            mixes.collect { all ->
+                playback.publishWidgetMixes(
+                    all.map { mix ->
+                        com.spotioffline.feature.playback.WidgetMix(
+                            if (mix.isDiscover) appContext.getString(com.spotioffline.feature.playback.R.string.widget_discover_mix) else appContext.getString(com.spotioffline.feature.playback.R.string.widget_daily_mix, mix.index),
+                            mix.tracks.firstNotNullOfOrNull { it.coverArtUri },
+                            mix.tracks.map { it.id },
+                        )
+                    },
+                )
+            }
+        }
+    }
 
     fun play(tracks: List<Track>, index: Int = 0, parent: PlaybackParent? = null, shuffled: Boolean? = null) {
         if (tracks.isEmpty()) return

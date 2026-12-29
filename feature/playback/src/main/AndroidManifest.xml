@@ -17,6 +17,10 @@
         </service>
 
         <receiver
+            android:name="com.spotioffline.feature.playback.WidgetActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.spotioffline.feature.playback.PlaybackButtonReceiver"
             android:exported="true">
             <intent-filter>
