@@ -149,34 +149,44 @@ fun Modifier.coverHalo(state: SpectrumState, color: Color, visible: () -> Float)
     )
 }
 
-/** The bands as soft layered waves rising from the bottom edge. */
+/**
+ * The bands as soft layered waves opening up and down from the middle line, low notes on the left; the halves sway
+ * a little out of step, and the ends taper to the line. At rest it is a thin line.
+ */
 @Composable
 fun SpectrumWave(state: SpectrumState, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         state.frame
         val bands = state.bands
         val t = state.time
+        val mid = size.height / 2
+        val half = size.height / 2
+        val rest = 0.8.dp.toPx()
+        val steps = 48
+        val xs = FloatArray(steps + 1)
+        val tops = FloatArray(steps + 1)
+        val bottoms = FloatArray(steps + 1)
         val path = Path()
         for (layer in 0 until 3) {
-            path.reset()
-            path.moveTo(0f, size.height)
-            val steps = 48
-            var px = 0f
-            var py = size.height
             for (s in 0..steps) {
-                val x = size.width * s / steps
-                val f = s.toFloat() / steps * (bands.size - 1)
+                val u = s.toFloat() / steps
+                val f = u * (bands.size - 1)
                 val i = f.toInt().coerceAtMost(bands.size - 2)
                 val v = bands[i] + (bands[i + 1] - bands[i]) * (f - i)
-                val sway = 0.65f + 0.35f * sin(x / size.width * 7f + t * (1.6f + layer * 0.7f) + layer * 2f)
-                val y = size.height - 4.dp.toPx() - v * size.height * 0.92f * (1f - layer * 0.22f) * sway
-                if (s == 0) path.lineTo(x, y) else path.quadraticTo(px, py, (px + x) / 2, (py + y) / 2)
-                px = x; py = y
+                // Floored at 0: sin(π) comes out a hair below it, and a fractional power of that is NaN.
+                val taper = sin(PI.toFloat() * u).coerceAtLeast(0f).pow(0.6f)
+                val a = v * half * (1f - layer * 0.22f) * taper
+                xs[s] = size.width * u
+                tops[s] = mid - rest - a * (0.65f + 0.35f * sin(u * 7f + t * (1.6f + layer * 0.7f) + layer * 2f))
+                bottoms[s] = mid + rest + a * (0.65f + 0.35f * sin(u * 7f + t * (1.4f + layer * 0.6f) + layer * 2f + 1.3f))
             }
-            path.lineTo(size.width, py)
-            path.lineTo(size.width, size.height)
+            path.reset()
+            path.moveTo(xs[0], tops[0])
+            for (s in 1..steps) path.quadraticTo(xs[s - 1], tops[s - 1], (xs[s - 1] + xs[s]) / 2, (tops[s - 1] + tops[s]) / 2)
+            path.lineTo(xs[steps], bottoms[steps])
+            for (s in steps downTo 1) path.quadraticTo(xs[s], bottoms[s], (xs[s] + xs[s - 1]) / 2, (bottoms[s] + bottoms[s - 1]) / 2)
             path.close()
-            drawPath(path, color.copy(alpha = 0.5f - layer * 0.13f))
+            drawPath(path, lerp(color, Color.White, 0.1f + layer * 0.15f).copy(alpha = 0.5f - layer * 0.12f))
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.spotioffline.feature.music.player
 
-import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
@@ -192,13 +191,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             val shown by animateFloatAsState(if (showsVisualizer) 1f else 0f, tween(300), label = "visualizerShown")
             val drawn = Modifier.height(VISUALIZER_HEIGHT).graphicsLayer { alpha = shown }
             if (style == VisualizerStyle.Wave) {
-                // Edge to edge: out past the screen's side padding.
-                SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().layout { measurable, constraints ->
-                    val pad = 24.dp.roundToPx()
-                    val wide = constraints.maxWidth + 2 * pad
-                    val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
-                    layout(constraints.maxWidth, placeable.height) { placeable.place(-pad, 0) }
-                }.then(drawn))
+                SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().then(drawn))
             } else {
                 SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().then(drawn))
             }
