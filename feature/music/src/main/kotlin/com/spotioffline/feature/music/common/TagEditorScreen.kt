@@ -112,8 +112,12 @@ fun TagEditorScreen(vm: MusicViewModel, track: Track, onClose: () -> Unit) {
                 Modifier.clip(RoundedCornerShape(50))
                     .background(if (canSave) SpotiTheme.colors.accent else SpotiTheme.colors.surfaceHighlight)
                     .clickable(enabled = canSave) {
-                        val request = vm.tagEditor.writeRequest(track)
-                        if (request == null) write() else allow.launch(IntentSenderRequest.Builder(request).build())
+                        scope.launch {
+                            runCatching { vm.tagEditor.writeRequest(track) }.fold(
+                                onSuccess = { request -> if (request == null) write() else allow.launch(IntentSenderRequest.Builder(request).build()) },
+                                onFailure = { Toast.makeText(context, failed, Toast.LENGTH_SHORT).show() },
+                            )
+                        }
                     }
                     .padding(horizontal = 18.dp, vertical = 8.dp),
             ) {

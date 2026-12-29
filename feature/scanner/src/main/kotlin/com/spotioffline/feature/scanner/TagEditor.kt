@@ -56,8 +56,8 @@ class TagEditor @Inject constructor(
     private val scanner: MediaScanner,
 ) {
 
-    /** Whether [track]'s file can be edited at all: it must be a song Android knows, as only those can be asked for. */
-    fun canEdit(track: Track): Boolean = !track.isVideo && track.mediaStoreId > 0
+    /** Whether [track]'s file can be edited at all: any song's - a video's sound is not its own file to tag. */
+    fun canEdit(track: Track): Boolean = !track.isVideo
 
     suspend fun read(track: Track): TagsOfFile? = withContext(Dispatchers.IO) {
         runCatching {
@@ -90,10 +90,14 @@ class TagEditor @Inject constructor(
         }.getOrNull()
     }
 
-    /** The request to show the user before [track] is written, on Android 11 and later; null where none is needed. */
-    fun writeRequest(track: Track): IntentSender? =
+    /**
+     * The request to show the user before [track] is written, on Android 11 and later; null where none is needed. Throws
+     * where Android cannot be asked about the file at all.
+     */
+    suspend fun writeRequest(track: Track): IntentSender? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            MediaStore.createWriteRequest(context.contentResolver, listOf(uriOf(track))).intentSender
+            val uri = uriOf(track) ?: error("Android does not know ${track.path}")
+            MediaStore.createWriteRequest(context.contentResolver, listOf(uri)).intentSender
         } else {
             null
         }
@@ -127,7 +131,8 @@ class TagEditor @Inject constructor(
             }
             if (!written) return@withContext false
             // Only a copy tagged whole goes back over the song.
-            context.contentResolver.openOutputStream(uriOf(track), "wt")?.use { out -> copy.inputStream().use { it.copyTo(out) } }
+            val uri = uriOf(track) ?: return@withContext false
+            context.contentResolver.openOutputStream(uri, "wt")?.use { out -> copy.inputStream().use { it.copyTo(out) } }
                 ?: return@withContext false
             rescanFile(track.path)
             runCatching { scanner.refresh() }
@@ -139,10 +144,23 @@ class TagEditor @Inject constructor(
         }
     }
 
-    private fun uriOf(track: Track): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, track.mediaStoreId)
+    /**
+     * [track]'s file as Android knows it, found by its path - never by the track's MediaStore id, which for a file the
+     * library found by walking storage itself is only a number made from its path. A file Android has not indexed, as a
+     * ringtone may not be, is indexed first. Null where Android will not have it.
+     */
+    private suspend fun uriOf(track: Track): Uri? = withContext(Dispatchers.IO) {
+        findByPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, track.path)
+            ?: rescanFile(track.path)?.let { findByPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, track.path) ?: it }
+    }
+
+    private fun findByPath(collection: Uri, path: String): Uri? =
+        @Suppress("DEPRECATION") // DATA is still how a file is found by its path.
+        context.contentResolver.query(collection, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.DATA} = ?", arrayOf(path), null)
+            ?.use { cursor -> if (cursor.moveToFirst()) ContentUris.withAppendedId(collection, cursor.getLong(0)) else null }
 
     /** Has Android read [path] again, so what it tells the library is the file as it now is. */
-    private suspend fun rescanFile(path: String) = suspendCancellableCoroutine { done ->
-        MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, _ -> if (done.isActive) done.resume(Unit) }
+    private suspend fun rescanFile(path: String): Uri? = suspendCancellableCoroutine { done ->
+        MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, uri -> if (done.isActive) done.resume(uri) }
     }
 }
