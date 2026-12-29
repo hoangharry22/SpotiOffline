@@ -190,6 +190,15 @@ class PlaybackService : MediaSessionService() {
                 exoPlayer.setShuffleOrder(
                     QueueShuffleOrder.startingFrom(exoPlayer.mediaItemCount, exoPlayer.currentMediaItemIndex, ::dealShuffle),
                 )
+            } else if (shuffleModeEnabled && exoPlayer.mediaItemCount > 1) {
+                // The order dealt before, but with the playing song at its head: it plays on, and what follows it is
+                // the rest of the shuffle rather than whatever came after it there.
+                val current = exoPlayer.currentMediaItemIndex
+                val order = exoPlayer.playOrder()
+                if (order.firstOrNull() != current && order.remove(current)) {
+                    order.add(0, current)
+                    exoPlayer.setShuffleOrder(QueueShuffleOrder.of(order.toIntArray(), ::dealShuffle))
+                }
             }
             updateMediaButtons()
         }

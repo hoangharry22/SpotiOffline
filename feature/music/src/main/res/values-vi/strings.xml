@@ -150,4 +150,5 @@
     <string name="queue_remove">Xoá</string>
     <string name="queue_remove_title">Xoá khỏi hàng đợi?</string>
     <string name="queue_remove_message">\"%1$s\" sẽ bị xoá khỏi hàng đợi.</string>
+    <string name="shuffle_all">Phát ngẫu nhiên</string>
 </resources>

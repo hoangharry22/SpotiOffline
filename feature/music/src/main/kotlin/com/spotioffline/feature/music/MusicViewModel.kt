@@ -153,6 +153,8 @@ class MusicViewModel @Inject constructor(
 
     fun shuffle(tracks: List<Track>, parent: PlaybackParent? = null) {
         if (tracks.isEmpty()) return
+        // A song playing now plays on, with the list shuffled in behind it.
+        if (playback.shuffleBehindCurrent(tracks, parent)) return
         play(tracks, playback.shuffleStartIn(tracks), parent, shuffled = true)
     }
 

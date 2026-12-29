@@ -1,5 +1,8 @@
 package com.spotioffline.feature.music.library
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import com.spotioffline.core.model.BuiltInList
 import com.spotioffline.core.model.builtInList
 import com.spotioffline.feature.music.common.aboveMiniPlayer
@@ -93,8 +96,9 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             } else {
                 SpotiIconButton(SpotiIcons.Refresh, stringResource(R.string.rescan), { vm.scanner.requestScan() })
             }
-            SpotiIconButton(SpotiIcons.Add, stringResource(R.string.create_playlist), { actions.newPlaylist = emptyList() })
             SpotiIconButton(if (grid) SpotiIcons.ListView else SpotiIcons.Grid, stringResource(R.string.toggle_layout), { grid = !grid })
+            // At the end of the bar, where Home keeps it too.
+            SpotiIconButton(SpotiIcons.Settings, stringResource(R.string.settings), { onOpen(Route.Settings) })
         }
         FilterChipRow(
             options = LibraryFilter.entries,
@@ -145,11 +149,27 @@ fun LibraryScreen(vm: MusicViewModel, onOpen: (Route) -> Unit, padding: PaddingV
             }
         }
     }
+    // The tab's own action, floating in the corner above the mini player.
+    val songs = if (filter == LibraryFilter.Songs) vm.library.tracks.collectAsStateWithLifecycle().value.itemsOrNull else null
+    val action: Pair<Int, () -> Unit>? = when (filter) {
+        LibraryFilter.Playlists -> R.string.create_playlist to { actions.newPlaylist = emptyList() }
+        LibraryFilter.Songs -> songs?.takeIf { it.isNotEmpty() }?.let { R.string.shuffle_all to { vm.shuffle(it) } }
+        else -> null
+    }
+    if (action != null) {
+        FloatingAction(
+            icon = if (filter == LibraryFilter.Playlists) SpotiIcons.Add else SpotiIcons.Shuffle,
+            label = stringResource(action.first),
+            onClick = action.second,
+            modifier = Modifier.align(Alignment.BottomEnd).aboveMiniPlayer().padding(end = 16.dp),
+        )
+    }
     BackToTopButton(
         showsBackToTop,
         stringResource(R.string.back_to_top),
         { scope.launch { gridState.animateScrollToItem(0) } },
-        Modifier.align(Alignment.BottomCenter).aboveMiniPlayer(),
+        // Above the floating action, where there is one.
+        Modifier.align(Alignment.BottomCenter).aboveMiniPlayer().padding(bottom = if (action != null) 60.dp else 0.dp),
     )
     }
 }
@@ -193,5 +213,23 @@ private fun EntryRow(entry: Entry, onClick: () -> Unit) {
             Text(entry.title, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(entry.subtitle, style = SpotiTheme.type.caption, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** A tab's main action: a green pill with [icon] and [label], floating in a corner. */
+@Composable
+private fun FloatingAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .shadow(6.dp, androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .background(SpotiTheme.colors.accent)
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(icon, null, Modifier.size(22.dp), tint = SpotiTheme.colors.onAccent)
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Text(label, style = SpotiTheme.type.label, color = SpotiTheme.colors.onAccent)
     }
 }

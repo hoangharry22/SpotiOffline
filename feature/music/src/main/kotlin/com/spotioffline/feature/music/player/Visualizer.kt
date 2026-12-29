@@ -31,7 +31,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /** The full player's visualizer looks; each comes over a glow that breathes with the music. */
-enum class VisualizerStyle { Wave, Bars, Ring }
+enum class VisualizerStyle { Ring, Bars, Wave }
 
 /** The visualizer's smoothed bands, loudness and clock, redrawn every frame while it runs. */
 class SpectrumState {

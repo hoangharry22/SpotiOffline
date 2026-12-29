@@ -331,6 +331,34 @@ class PlaybackController @Inject constructor(
     fun shuffleStartIn(tracks: List<Track>): Int = tasteShuffle.startIn(tracks)
 
     /**
+     * Shuffles [tracks] in behind the song playing now, which plays on where it is, uninterrupted, at the head of the
+     * queue. Turning shuffle off afterwards leaves [tracks] in their own order, with that song where it is in them -
+     * or ahead of them, when it is not one of them. Returns false, changing nothing, when nothing is playing: then the
+     * list is to be started as usual.
+     */
+    fun shuffleBehindCurrent(tracks: List<Track>, parent: PlaybackParent? = null): Boolean {
+        val mediaController = controller ?: return false
+        if (!mediaController.isPlaying || mediaController.mediaItemCount == 0 || tracks.isEmpty()) return false
+        val currentId = mediaController.currentMediaItem?.idInSpace
+        val items = tracks.map { it.toMediaItem(parent) }
+        val at = tracks.indexOfFirst { it.id == currentId }
+        val before = if (at >= 0) items.subList(0, at) else emptyList()
+        val after = if (at >= 0) items.subList(at + 1, items.size) else items
+        persistQueueState(mediaController)
+        scope.launch { playbackSettings.setPlaybackParent(parent) }
+        // Everything but the playing song goes, and the list comes in around it: the song itself is never touched.
+        val current = mediaController.currentMediaItemIndex
+        if (current + 1 < mediaController.mediaItemCount) mediaController.removeMediaItems(current + 1, mediaController.mediaItemCount)
+        if (current > 0) mediaController.removeMediaItems(0, current)
+        if (before.isNotEmpty()) mediaController.addMediaItems(0, before)
+        if (after.isNotEmpty()) mediaController.addMediaItems(after)
+        // Off and on again, so a fresh order is dealt from the playing song even when shuffle was already on.
+        if (mediaController.shuffleModeEnabled) mediaController.shuffleModeEnabled = false
+        setShuffleEnabled(true)
+        return true
+    }
+
+    /**
      * Plays what quick play is set to play - every track, a listening history or one collection; see
      * [QuickPlaySourceRepository] - the way it is set to: what the launcher shortcut plays.
      */
