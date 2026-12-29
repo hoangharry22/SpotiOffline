@@ -118,8 +118,9 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
             .navigationBarsPadding()
             .padding(horizontal = 24.dp),
     ) {
+        // Each edge icon is moved out by its blank margin, so its drawn edge lines up with the seek bar's end.
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SpotiIconButton(SpotiIcons.ChevronDown, stringResource(R.string.close), onClose)
+            SpotiIconButton(SpotiIcons.ChevronDown, stringResource(R.string.close), onClose, Modifier.offset(x = (-18).dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     stringResource(if (parent == null) R.string.now_playing else R.string.playing_from).uppercase(),
@@ -130,7 +131,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                     Text(it, style = SpotiTheme.type.label, color = SpotiTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
-            SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), { sleepOptionsOpen = true }, active = sleep.isActive)
+            SpotiIconButton(SpotiIcons.Timer, stringResource(R.string.sleep_timer), { sleepOptionsOpen = true }, Modifier.offset(x = 15.dp), active = sleep.isActive)
         }
 
         Spacer(Modifier.weight(1f))
@@ -169,8 +170,6 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                     contentAlignment = Alignment.Center,
                 ) {
                     CoverImage(track.coverArtUri, Modifier.matchParentSize(), shape = CoverShape.Square)
-                    Box(Modifier.fillMaxWidth(0.16f).aspectRatio(1f).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)))
-                    Box(Modifier.fillMaxWidth(0.07f).aspectRatio(1f).clip(CircleShape).background(Color(0xFF121212)))
                 }
             }
         } else {
@@ -186,27 +185,25 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 cornerRadius = 8.dp,
             )
         }
-        // The gap under the cover; while music plays the bars stand in its middle, as far from the cover as
-        // from the title.
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            androidx.compose.animation.AnimatedVisibility(
-                showsVisualizer && !ring,
-                enter = androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.fadeOut(),
-            ) {
-                if (style == VisualizerStyle.Wave) {
-                    // Edge to edge: out past the screen's side padding.
-                    SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().layout { measurable, constraints ->
-                        val pad = 24.dp.roundToPx()
-                        val wide = constraints.maxWidth + 2 * pad
-                        val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
-                        layout(constraints.maxWidth, placeable.height) { placeable.place(-pad, 0) }
-                    }.height(96.dp))
-                } else {
-                    SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().height(96.dp))
-                }
+        // The wave or bars stand between the cover and the title, the same gap above and below them as above the
+        // cover. Their room is kept while paused, so nothing shifts when the music stops.
+        if (visualizer && !ring) {
+            Spacer(Modifier.weight(1f))
+            val shown by animateFloatAsState(if (showsVisualizer) 1f else 0f, tween(300), label = "visualizerShown")
+            val drawn = Modifier.height(VISUALIZER_HEIGHT).graphicsLayer { alpha = shown }
+            if (style == VisualizerStyle.Wave) {
+                // Edge to edge: out past the screen's side padding.
+                SpectrumWave(spectrum, glow, Modifier.fillMaxWidth().layout { measurable, constraints ->
+                    val pad = 24.dp.roundToPx()
+                    val wide = constraints.maxWidth + 2 * pad
+                    val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
+                    layout(constraints.maxWidth, placeable.height) { placeable.place(-pad, 0) }
+                }.then(drawn))
+            } else {
+                SpectrumMirrorBars(spectrum, glow, Modifier.fillMaxWidth().then(drawn))
             }
         }
+        Spacer(Modifier.weight(1f))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -214,7 +211,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 Text(track.artist, style = SpotiTheme.type.itemTitle, color = SpotiTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val actions = LocalMusicActions.current
-            SpotiIconButton(SpotiIcons.MoreVertical, stringResource(R.string.more_options), { actions.openTrackOptions(track) })
+            SpotiIconButton(SpotiIcons.MoreVertical, stringResource(R.string.more_options), { actions.openTrackOptions(track) }, Modifier.offset(x = 22.dp))
         }
 
         val duration = state.durationMs.coerceAtLeast(1L)
@@ -235,7 +232,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
         }
 
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            SpotiIconButton(SpotiIcons.Shuffle, stringResource(R.string.shuffle), { vm.playback.setShuffleEnabled(!state.shuffleEnabled) }, active = state.shuffleEnabled)
+            SpotiIconButton(SpotiIcons.Shuffle, stringResource(R.string.shuffle), { vm.playback.setShuffleEnabled(!state.shuffleEnabled) }, Modifier.offset(x = (-16).dp), active = state.shuffleEnabled)
             SpotiIconButton(SpotiIcons.SkipPrevious, stringResource(R.string.previous), { vm.playback.skipToPrevious() }, size = 36.dp)
             PlayButton(
                 isPlaying = state.isPlaying,
@@ -250,11 +247,12 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 if (state.repeatMode == RepeatMode.ONE) SpotiIcons.RepeatOne else SpotiIcons.Repeat,
                 stringResource(R.string.repeat),
                 { vm.playback.cycleRepeatMode() },
+                Modifier.offset(x = 15.dp),
                 active = state.repeatMode != RepeatMode.OFF,
             )
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            SpotiIconButton(SpotiIcons.Lyrics, stringResource(R.string.lyrics), onOpenLyrics)
+            SpotiIconButton(SpotiIcons.Lyrics, stringResource(R.string.lyrics), onOpenLyrics, Modifier.offset(x = (-14).dp))
             Spacer(Modifier.weight(1f))
             // Each tap moves on to the next look, and past the last turns it off; the look's name shows a moment.
             var styleLabelAt by remember { mutableStateOf(0L) }
@@ -300,7 +298,7 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
                 }
             }
             Spacer(Modifier.weight(1f))
-            SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue)
+            SpotiIconButton(SpotiIcons.Queue, stringResource(R.string.queue), onOpenQueue, Modifier.offset(x = 14.dp))
         }
     }
 
@@ -309,3 +307,6 @@ fun NowPlayingScreen(vm: MusicViewModel, onClose: () -> Unit, onOpenQueue: () ->
 
 /** How much of the width the round cover takes inside the ring, leaving the rays room to reach far. */
 private const val RING_COVER = 0.58f
+
+/** How tall the wave and the mirrored bars stand. */
+private val VISUALIZER_HEIGHT = 80.dp

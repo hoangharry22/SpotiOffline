@@ -119,7 +119,7 @@ fun Modifier.ambientGlow(state: SpectrumState, color: Color, visible: () -> Floa
     spots.forEachIndexed { i, s ->
         val center = Offset(w * (s[0] + 0.18f * sin(t * 0.35f + i * 2.1f)), h * (s[1] + 0.08f * cos(t * 0.27f + i * 1.3f)))
         val radius = w * (0.6f + 0.3f * level) * (1f + 0.25f * bass)
-        val alpha = (shown * s[2] * (0.35f + 0.5f * level + 0.35f * bass)).coerceAtMost(1f)
+        val alpha = (shown * s[2] * (0.26f + 0.38f * level + 0.26f * bass)).coerceAtMost(1f)
         drawCircle(
             Brush.radialGradient(
                 0f to light.copy(alpha = alpha), 0.5f to color.copy(alpha = alpha * 0.45f), 1f to color.copy(alpha = 0f),
@@ -141,7 +141,7 @@ fun Modifier.coverHalo(state: SpectrumState, color: Color, visible: () -> Float)
     val light = lerp(color, Color.White, 0.5f)
     drawCircle(
         Brush.radialGradient(
-            (inner / radius) to light.copy(alpha = shown * (0.55f + 0.4f * bass).coerceAtMost(1f)),
+            (inner / radius) to light.copy(alpha = shown * (0.42f + 0.3f * bass).coerceAtMost(1f)),
             1f to light.copy(alpha = 0f),
             center = center, radius = radius,
         ),
@@ -226,12 +226,14 @@ private fun DrawScope.drawRing(state: SpectrumState, color: Color, coverFraction
     val inner = size.minDimension * coverFraction / 2 + 6.dp.toPx()
     val longest = size.minDimension / 2 - inner - 2.dp.toPx()
     val width = 3.dp.toPx()
+    // One colour, as the mirrored bars: near white with a touch of the cover's.
+    val bright = lerp(color, Color.White, 0.85f).copy(alpha = 0.95f)
     for (r in 0 until rays) {
         val band = if (r < bands.size) r else rays - 1 - r
         val v = bands[band]
         val angle = (r + 0.5f) / rays * 2 * PI.toFloat() - PI.toFloat() / 2
         val dir = Offset(cos(angle), sin(angle))
         val length = 3.dp.toPx() + v * longest
-        drawLine(color.copy(alpha = 0.55f + 0.45f * v), c + dir * inner, c + dir * (inner + length), width, StrokeCap.Round)
+        drawLine(bright, c + dir * inner, c + dir * (inner + length), width, StrokeCap.Round)
     }
 }
